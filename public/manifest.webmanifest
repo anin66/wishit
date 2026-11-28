@@ -1,0 +1,17 @@
+{
+  "name": "WishIt — Couples Wishlist & Together Studio",
+  "short_name": "WishIt",
+  "description": "Cute sticker-collage wishlist, gifting, and co-study space for couples.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F5F0",
+  "theme_color": "#121318",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
