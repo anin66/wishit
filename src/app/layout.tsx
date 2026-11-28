@@ -46,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${jakarta.variable} ${fredoka.variable} ${caveat.variable} h-full antialiased`}
     >
-      <body className="min-h-full font-sans bg-sticker-grid text-[#121318] selection:bg-[#D8FF3E] selection:text-[#121318]">
+      <body className="min-h-full font-sans bg-sticker-grid selection:bg-[#DCF878] selection:text-[#181920]">
         {children}
       </body>
     </html>

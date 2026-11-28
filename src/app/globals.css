@@ -1,14 +1,50 @@
 @import "tailwindcss";
 
-:root {
-  --bg-canvas: #F6F5F0;
-  --ink: #121318;
-  --ink-soft: #1C1D24;
-  --acid-lime: #D8FF3E;
-  --pop-purple: #B97BFF;
-  --coral-pink: #FF6B8B;
-  --sky-cyan: #5CE1E6;
-  --sunny-gold: #FFD166;
+:root,
+[data-theme="cream"] {
+  --bg-canvas: #FAF8F4;
+  --surface: #FFFFFF;
+  --surface-soft: #F2EFE9;
+  --surface-dark: #181920;
+  --ink: #181920;
+  --ink-on-dark: #FAF8F4;
+  --muted: rgba(24, 25, 32, 0.62);
+  --border-ink: rgba(24, 25, 32, 0.14);
+  --border-strong: rgba(24, 25, 32, 0.24);
+  --shadow-soft: 0 8px 24px rgba(24, 25, 32, 0.06);
+  --shadow-pop: 0 4px 0 rgba(24, 25, 32, 0.14);
+  --accent-lime: #DCF878;
+  --accent-purple: #CEB2FF;
+  --accent-pink: #FFA1B8;
+  --accent-cyan: #9CECEB;
+  --tint-lime: #F4FCE0;
+  --tint-purple: #F4EEFF;
+  --tint-pink: #FFF0F4;
+  --tint-cyan: #EBFAFB;
+  --dot-color: rgba(24, 25, 32, 0.07);
+}
+
+[data-theme="midnight"] {
+  --bg-canvas: #0E0F14;
+  --surface: #171821;
+  --surface-soft: #212330;
+  --surface-dark: #0A0B0F;
+  --ink: #F4F3EE;
+  --ink-on-dark: #F4F3EE;
+  --muted: rgba(244, 243, 238, 0.62);
+  --border-ink: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --shadow-pop: 0 4px 0 rgba(0, 0, 0, 0.45);
+  --accent-lime: #D3F56A;
+  --accent-purple: #BA96FF;
+  --accent-pink: #FF8AA6;
+  --accent-cyan: #72DFE3;
+  --tint-lime: #1D2216;
+  --tint-purple: #201A2C;
+  --tint-pink: #281920;
+  --tint-cyan: #152326;
+  --dot-color: rgba(255, 255, 255, 0.06);
 }
 
 @theme inline {
@@ -23,41 +59,62 @@ body {
   color: var(--ink);
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
-/* Tactile Cartoonic Sticker Borders & Shadows */
+/* Soft Modern Cartoonic Card Surfaces */
 .sticker-card {
-  border: 2.5px solid #121318;
-  box-shadow: 0 4px 0 #121318;
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-soft), var(--shadow-pop);
+  transition: background-color 0.3s ease, border-color 0.3s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
 
 .sticker-card-sm {
-  border: 2px solid #121318;
-  box-shadow: 0 3px 0 #121318;
+  border: 1.5px solid var(--border-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
 }
 
 .sticker-card-dark {
-  border: 2px solid #2A2C37;
-  box-shadow: 0 6px 0 #090A0D;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 28px rgba(10, 11, 15, 0.22);
 }
 
 .sticker-btn {
-  border: 2.5px solid #121318;
-  box-shadow: 0 3px 0 #121318;
-  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.12s ease;
+  border: 1.5px solid rgba(24, 25, 32, 0.22);
+  box-shadow: 0 3px 0 rgba(24, 25, 32, 0.18);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease, background-color 0.2s ease;
+}
+
+.sticker-btn:hover {
+  transform: translateY(-1px);
 }
 
 .sticker-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #121318;
+  box-shadow: 0 1px 0 rgba(24, 25, 32, 0.18);
+}
+
+.theme-surface {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.theme-surface-soft {
+  background-color: var(--surface-soft);
+  color: var(--ink);
+}
+
+.theme-muted {
+  color: var(--muted);
 }
 
 /* Subtle dot-grid paper backdrop */
 .bg-sticker-grid {
-  background-color: #F6F5F0;
-  background-image: radial-gradient(#12131818 1.2px, transparent 1.2px);
-  background-size: 20px 20px;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

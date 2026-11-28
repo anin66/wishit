@@ -14,7 +14,14 @@ import {
   signInWithRedirect,
   signOut,
 } from "firebase/auth";
-import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
+import {
+  arrayUnion,
+  doc,
+  getDoc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
 import confetti from "canvas-confetti";
 import {
   clearRuntimeFirebaseConfig,
@@ -47,6 +54,8 @@ import type {
   WishItem,
 } from "@/types/wishit";
 
+export type AppTheme = "cream" | "midnight";
+
 interface SharedRoomState {
   partners: Record<PartnerId, PartnerProfile>;
   wishes: WishItem[];
@@ -66,11 +75,15 @@ interface WishItContextValue extends SharedRoomState {
   activeUser: PartnerId;
   partnerUser: PartnerId;
   setActiveUser: (id: PartnerId) => void;
+  theme: AppTheme;
+  setTheme: (theme: AppTheme) => void;
+  toggleTheme: () => void;
   cloudMode: "local-sync" | "firestore";
   firebaseReady: boolean;
   authUser: AuthUserInfo | null;
   authLoading: boolean;
   authError: string | null;
+  clearAuthError: () => void;
   activeRoomId: string | null;
   needsAuthGate: boolean;
   needsPairing: boolean;
@@ -98,7 +111,7 @@ interface WishItContextValue extends SharedRoomState {
   sendMessage: (
     text: string,
     opts?: { type?: ChatMessage["type"]; wishId?: string; voiceDurationSec?: number }
-  ) => void;
+  ) => Promise<boolean>;
   reactToMessage: (messageId: string, emoji: string) => void;
   sendNudge: (emoji: string, label: string) => void;
   updatePartnerStatus: (emoji: string, text: string) => void;
@@ -111,6 +124,7 @@ const STORAGE_KEY = "wishit_room_state_v1";
 const USER_KEY = "wishit_active_user_v1";
 const DEMO_KEY = "wishit_demo_mode_v1";
 const ROOM_CACHE_KEY = "wishit_room_id_v1";
+const THEME_KEY = "wishit_theme_v1";
 const CHANNEL_NAME = "wishit_sync_channel_v1";
 
 function buildDefaultState(pairCode = "MOCHI-2026"): SharedRoomState {
@@ -142,6 +156,7 @@ const WishItContext = createContext<WishItContextValue | null>(null);
 export function WishItProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SharedRoomState>(() => buildDefaultState());
   const [activeUser, setActiveUserState] = useState<PartnerId>("alex");
+  const [theme, setThemeState] = useState<AppTheme>("cream");
   const [hydrated, setHydrated] = useState(false);
 
   const [firebaseVersion, setFirebaseVersion] = useState(0);
@@ -153,18 +168,29 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const [demoMode, setDemoMode] = useState(false);
 
   const channelRef = useRef<BroadcastChannel | null>(null);
-  const skipRemoteWriteRef = useRef(false);
   const latestStateRef = useRef(state);
 
   useEffect(() => {
     latestStateRef.current = state;
   }, [state]);
 
+  // Apply theme attribute to <html>
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+  }, [theme]);
+
   // 1. Hydrate localStorage & BroadcastChannel on client mount
   useEffect(() => {
     const hydrateTimer = window.setTimeout(() => {
       try {
         setFirebaseReady(isFirebaseConfigured());
+
+        const savedTheme = localStorage.getItem(THEME_KEY) as AppTheme | null;
+        if (savedTheme === "cream" || savedTheme === "midnight") {
+          setThemeState(savedTheme);
+        }
 
         const savedDemo = localStorage.getItem(DEMO_KEY);
         if (savedDemo === "true") {
@@ -187,6 +213,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(raw) as SharedRoomState;
           if (parsed && Array.isArray(parsed.wishes)) {
             setState(parsed);
+            latestStateRef.current = parsed;
           }
         }
       } catch {
@@ -211,7 +238,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       ch.onmessage = (ev) => {
         const incoming = ev.data as SharedRoomState;
         if (incoming && incoming.updatedAt) {
-          skipRemoteWriteRef.current = true;
+          latestStateRef.current = incoming;
           setState(incoming);
         }
       };
@@ -322,8 +349,18 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         if (snap.exists()) {
           const data = snap.data() as SharedRoomState;
           if (data && Array.isArray(data.wishes)) {
-            skipRemoteWriteRef.current = true;
+            latestStateRef.current = data;
             setState(data);
+
+            // Auto-resolve slot from room partners UID so messages always match sender!
+            if (data.partners?.alex?.uid === authUser.uid) {
+              setActiveUserState("alex");
+              localStorage.setItem(USER_KEY, "alex");
+            } else if (data.partners?.sam?.uid === authUser.uid) {
+              setActiveUserState("sam");
+              localStorage.setItem(USER_KEY, "sam");
+            }
+
             try {
               localStorage.setItem(
                 `${STORAGE_KEY}_${activeRoomId}`,
@@ -347,40 +384,37 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const cloudMode: "local-sync" | "firestore" =
     firebaseReady && authUser && activeRoomId ? "firestore" : "local-sync";
 
-  // 4. Persist & broadcast state changes
+  // 4. Persist & broadcast state changes cleanly outside setState updaters
   const commitState = useCallback(
     (updater: (prev: SharedRoomState) => SharedRoomState) => {
-      setState((prev) => {
-        const next = { ...updater(prev), updatedAt: Date.now() };
-        try {
-          const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-          localStorage.setItem(key, JSON.stringify(next));
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        channelRef.current?.postMessage(next);
+      const next: SharedRoomState = {
+        ...updater(latestStateRef.current),
+        updatedAt: Date.now(),
+      };
+      latestStateRef.current = next;
+      setState(next);
 
-        const db = getFirebaseDb();
-        if (
-          db &&
-          authUser &&
-          activeRoomId &&
-          !skipRemoteWriteRef.current
-        ) {
-          void setDoc(
-            doc(db, "rooms", activeRoomId),
-            stripUndefined(next),
-            { merge: true }
-          ).catch((err) => {
-            setAuthError(
-              err instanceof Error ? err.message : "Failed to save to Firestore"
-            );
-          });
-        }
-        skipRemoteWriteRef.current = false;
-        return next;
-      });
+      try {
+        const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
+        localStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      channelRef.current?.postMessage(next);
+
+      const db = getFirebaseDb();
+      if (db && authUser && activeRoomId) {
+        void setDoc(
+          doc(db, "rooms", activeRoomId),
+          stripUndefined(next),
+          { merge: true }
+        ).catch((err) => {
+          setAuthError(
+            err instanceof Error ? err.message : "Failed to save to Firestore"
+          );
+        });
+      }
     },
     [activeRoomId, authUser]
   );
@@ -389,78 +423,98 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || !state.timer.isRunning) return;
     const id = window.setInterval(() => {
-      setState((prev) => {
-        if (!prev.timer.isRunning) return prev;
-        if (prev.timer.remainingSec <= 1) {
-          soundEngine.playCelebration();
-          void confetti({
-            particleCount: 70,
-            spread: 65,
-            origin: { y: 0.7 },
-            colors: ["#D8FF3E", "#B97BFF", "#FF6B8B", "#5CE1E6"],
-          });
-          const completedState: SharedRoomState = {
-            ...prev,
-            timer: {
-              ...prev.timer,
-              isRunning: false,
-              remainingSec: prev.timer.durationSec,
-              sessionsCompleted: prev.timer.sessionsCompleted + 1,
-              loveCoins: prev.timer.loveCoins + 15,
-              updatedAt: Date.now(),
-            },
-            notifications: [
-              {
-                id: `n-${Date.now()}`,
-                title: "Focus Sprint Complete! 🎉",
-                body: "+15 Love Coins added to your couple stash!",
-                emoji: "⏱️",
-                createdAt: new Date().toISOString(),
-                read: false,
-                targetUser: "all",
-                kind: "study",
-              },
-              ...prev.notifications,
-            ],
-            updatedAt: Date.now(),
-          };
-          try {
-            const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-            localStorage.setItem(key, JSON.stringify(completedState));
-          } catch {
-            // ignore
-          }
-          channelRef.current?.postMessage(completedState);
-          const db = getFirebaseDb();
-          if (db && authUser && activeRoomId) {
-            void setDoc(
-              doc(db, "rooms", activeRoomId),
-              stripUndefined(completedState),
-              { merge: true }
-            );
-          }
-          return completedState;
-        }
-        const nextTimerState: SharedRoomState = {
+      const prev = latestStateRef.current;
+      if (!prev.timer.isRunning) return;
+
+      if (prev.timer.remainingSec <= 1) {
+        soundEngine.playCelebration();
+        void confetti({
+          particleCount: 70,
+          spread: 65,
+          origin: { y: 0.7 },
+          colors: ["#D8FF3E", "#B97BFF", "#FF6B8B", "#5CE1E6"],
+        });
+        const completedState: SharedRoomState = {
           ...prev,
           timer: {
             ...prev.timer,
-            remainingSec: prev.timer.remainingSec - 1,
+            isRunning: false,
+            remainingSec: prev.timer.durationSec,
+            sessionsCompleted: prev.timer.sessionsCompleted + 1,
+            loveCoins: prev.timer.loveCoins + 15,
+            updatedAt: Date.now(),
           },
+          notifications: [
+            {
+              id: `n-${Date.now()}`,
+              title: "Focus Sprint Complete! 🎉",
+              body: "+15 Love Coins added to your couple stash!",
+              emoji: "⏱️",
+              createdAt: new Date().toISOString(),
+              read: false,
+              targetUser: "all",
+              kind: "study",
+            },
+            ...prev.notifications,
+          ],
+          updatedAt: Date.now(),
         };
-        if (nextTimerState.timer.remainingSec % 5 === 0) {
-          try {
-            const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-            localStorage.setItem(key, JSON.stringify(nextTimerState));
-          } catch {
-            // ignore
-          }
+        latestStateRef.current = completedState;
+        setState(completedState);
+        try {
+          const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
+          localStorage.setItem(key, JSON.stringify(completedState));
+        } catch {
+          // ignore
         }
-        return nextTimerState;
-      });
+        channelRef.current?.postMessage(completedState);
+        const db = getFirebaseDb();
+        if (db && authUser && activeRoomId) {
+          void setDoc(
+            doc(db, "rooms", activeRoomId),
+            stripUndefined(completedState),
+            { merge: true }
+          );
+        }
+        return;
+      }
+
+      const nextTimerState: SharedRoomState = {
+        ...prev,
+        timer: {
+          ...prev.timer,
+          remainingSec: prev.timer.remainingSec - 1,
+        },
+      };
+      latestStateRef.current = nextTimerState;
+      setState(nextTimerState);
+
+      if (nextTimerState.timer.remainingSec % 5 === 0) {
+        try {
+          const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
+          localStorage.setItem(key, JSON.stringify(nextTimerState));
+        } catch {
+          // ignore
+        }
+      }
     }, 1000);
     return () => window.clearInterval(id);
   }, [hydrated, state.timer.isRunning, activeRoomId, authUser]);
+
+  // Theme actions
+  const setTheme = useCallback((nextTheme: AppTheme) => {
+    soundEngine.playPop(540);
+    setThemeState(nextTheme);
+    try {
+      localStorage.setItem(THEME_KEY, nextTheme);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "cream" ? "midnight" : "cream");
+  }, [theme, setTheme]);
 
   // Auth & Pairing Actions
   const signInWithGoogle = useCallback(async () => {
@@ -483,6 +537,12 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           : "";
       if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
         await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+      if (code === "auth/unauthorized-domain" && typeof window !== "undefined") {
+        setAuthError(
+          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`
+        );
         return;
       }
       setAuthError(
@@ -550,6 +610,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(USER_KEY, "alex");
         setActiveUserState("alex");
         setActiveRoomId(code);
+        latestStateRef.current = initialRoom;
         setState(initialRoom);
         return code;
       } catch (err) {
@@ -631,6 +692,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(USER_KEY, slot);
         setActiveUserState(slot);
         setActiveRoomId(code);
+        latestStateRef.current = nextRoom;
         setState(nextRoom);
         return true;
       } catch (err) {
@@ -677,7 +739,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     (input: Omit<WishItem, "id" | "createdAt" | "status" | "createdBy">) => {
       soundEngine.playPop(640);
       const id = `w-${Date.now()}`;
-      const creatorName = state.partners[activeUser].name;
+      const creatorName = latestStateRef.current.partners[activeUser].name;
       commitState((prev) => ({
         ...prev,
         wishes: [
@@ -705,13 +767,13 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
     },
-    [activeUser, partnerUser, commitState, state.partners]
+    [activeUser, partnerUser, commitState]
   );
 
   const claimWish = useCallback(
     (wishId: string) => {
       soundEngine.playPop(700);
-      const actorName = state.partners[activeUser].name;
+      const actorName = latestStateRef.current.partners[activeUser].name;
       commitState((prev) => {
         const target = prev.wishes.find((w) => w.id === wishId);
         if (!target) return prev;
@@ -746,7 +808,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    [activeUser, commitState, state.partners]
+    [activeUser, commitState]
   );
 
   const grantWish = useCallback(
@@ -758,7 +820,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         origin: { y: 0.65 },
         colors: ["#D8FF3E", "#B97BFF", "#FF6B8B", "#5CE1E6", "#121318"],
       });
-      const actorName = state.partners[activeUser].name;
+      const actorName = latestStateRef.current.partners[activeUser].name;
       commitState((prev) => {
         const target = prev.wishes.find((w) => w.id === wishId);
         if (!target) return prev;
@@ -794,7 +856,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    [activeUser, commitState, state.partners]
+    [activeUser, commitState]
   );
 
   const deleteWish = useCallback(
@@ -913,33 +975,78 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [commitState]);
 
+  // Dedicated concurrent-safe sendMessage using Firestore arrayUnion!
   const sendMessage = useCallback(
-    (
+    async (
       text: string,
       opts?: {
         type?: ChatMessage["type"];
         wishId?: string;
         voiceDurationSec?: number;
       }
-    ) => {
+    ): Promise<boolean> => {
       soundEngine.playPop(620);
-      commitState((prev) => ({
-        ...prev,
-        messages: [
-          ...prev.messages,
-          {
-            id: `m-${Date.now()}`,
-            sender: activeUser,
-            text,
-            createdAt: new Date().toISOString(),
-            type: opts?.type || "text",
-            wishId: opts?.wishId,
-            voiceDurationSec: opts?.voiceDurationSec,
-          },
-        ],
-      }));
+      const cleanMessage = stripUndefined<ChatMessage>({
+        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: activeUser,
+        text,
+        createdAt: new Date().toISOString(),
+        type: opts?.type || "text",
+        wishId: opts?.wishId,
+        voiceDurationSec: opts?.voiceDurationSec,
+      });
+
+      const next: SharedRoomState = {
+        ...latestStateRef.current,
+        messages: [...latestStateRef.current.messages, cleanMessage],
+        updatedAt: Date.now(),
+      };
+      latestStateRef.current = next;
+      setState(next);
+
+      try {
+        const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
+        localStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      channelRef.current?.postMessage(next);
+
+      const db = getFirebaseDb();
+      if (db && authUser && activeRoomId) {
+        try {
+          await updateDoc(doc(db, "rooms", activeRoomId), {
+            messages: arrayUnion(cleanMessage),
+            updatedAt: Date.now(),
+          });
+          setAuthError(null);
+          return true;
+        } catch (err) {
+          // Fallback to setDoc merge if doc structure needed merge
+          try {
+            await setDoc(
+              doc(db, "rooms", activeRoomId),
+              stripUndefined(next),
+              { merge: true }
+            );
+            setAuthError(null);
+            return true;
+          } catch (err2) {
+            const msg =
+              err2 instanceof Error
+                ? err2.message
+                : err instanceof Error
+                  ? err.message
+                  : "Failed to send message to Firestore";
+            setAuthError(msg);
+            return false;
+          }
+        }
+      }
+      return true;
     },
-    [activeUser, commitState]
+    [activeUser, activeRoomId, authUser]
   );
 
   const reactToMessage = useCallback(
@@ -960,7 +1067,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const sendNudge = useCallback(
     (emoji: string, label: string) => {
       soundEngine.playNudgeChime();
-      const senderName = state.partners[activeUser].name;
+      const senderName = latestStateRef.current.partners[activeUser].name;
       commitState((prev) => ({
         ...prev,
         lastNudge: {
@@ -985,7 +1092,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
     },
-    [activeUser, partnerUser, commitState, state.partners]
+    [activeUser, partnerUser, commitState]
   );
 
   const updatePartnerStatus = useCallback(
@@ -1035,6 +1142,8 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     commitState(() => fresh);
   }, [commitState, activeRoomId]);
 
+  const clearAuthError = useCallback(() => setAuthError(null), []);
+
   const needsAuthGate = !demoMode && (!firebaseReady || !authUser);
   const needsPairing =
     !demoMode && firebaseReady && Boolean(authUser) && !activeRoomId;
@@ -1046,11 +1155,15 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         activeUser,
         partnerUser,
         setActiveUser,
+        theme,
+        setTheme,
+        toggleTheme,
         cloudMode,
         firebaseReady,
         authUser,
         authLoading,
         authError,
+        clearAuthError,
         activeRoomId,
         needsAuthGate,
         needsPairing,

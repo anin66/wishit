@@ -8,9 +8,11 @@ import {
   Gift,
   Home,
   MessageCircleHeart,
+  Moon,
   Plus,
   Settings2,
   Smartphone,
+  Sun,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -43,6 +45,8 @@ export function AppShell() {
     partnerUser,
     partners,
     setActiveUser,
+    theme,
+    toggleTheme,
     notifications,
     lastNudge,
     timer,
@@ -154,7 +158,7 @@ export function AppShell() {
       ) : (
       <div className="min-h-dvh w-full flex flex-col">
         {/* Sticky Top Bar */}
-          <header className="sticky top-0 z-30 backdrop-blur-md bg-[#F6F5F0]/85 border-b-2 border-[#121318]/10 px-4 sm:px-6 py-3">
+          <header className="sticky top-0 z-30 backdrop-blur-md bg-[var(--bg-canvas)]/85 border-b border-[var(--border-ink)] px-4 sm:px-6 py-3 transition-colors duration-300">
             <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
               {/* Brand + Live Partner Switcher Pill */}
               <div className="flex items-center gap-2.5 min-w-0">
@@ -162,11 +166,11 @@ export function AppShell() {
                   onClick={() => setActiveTab("home")}
                   className="flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
-                  <span className="w-8 h-8 rounded-xl bg-[#121318] text-[#D8FF3E] font-[family-name:var(--font-display)] font-bold text-lg flex items-center justify-center border-2 border-[#121318]">
+                  <span className="w-8 h-8 rounded-xl bg-[var(--surface-dark)] text-[var(--accent-lime)] font-[family-name:var(--font-display)] font-bold text-lg flex items-center justify-center border border-[var(--border-strong)]">
                     W
                   </span>
                   <span className="font-[family-name:var(--font-display)] font-bold text-xl hidden sm:inline">
-                    Wish<span className="text-[#9333EA]">It</span>
+                    Wish<span className="text-[#9D7BFF]">It</span>
                   </span>
                 </button>
 
@@ -177,7 +181,7 @@ export function AppShell() {
                       ? setSettingsOpen(true)
                       : setActiveUser(partnerUser)
                   }
-                  className="px-2.5 py-1 rounded-full bg-white border-2 border-[#121318] shadow-[0_2px_0_#121318] flex items-center gap-1.5 cursor-pointer hover:bg-[#D8FF3E] transition-colors shrink-0"
+                  className="px-2.5 py-1 rounded-full theme-surface border border-[var(--border-strong)] shadow-sm flex items-center gap-1.5 cursor-pointer hover:bg-[var(--accent-lime)] hover:text-[#181920] transition-colors shrink-0"
                   title={
                     cloudMode === "firestore"
                       ? "Cloud Firestore connected — open Couple Space"
@@ -190,7 +194,7 @@ export function AppShell() {
                       src={authUser.photoURL}
                       alt={me.name}
                       referrerPolicy="no-referrer"
-                      className="w-[22px] h-[22px] rounded-full border border-[#121318] object-cover"
+                      className="w-[22px] h-[22px] rounded-full border border-[var(--border-strong)] object-cover"
                     />
                   ) : (
                     <MascotAvatar mascot={me.mascot} size={22} />
@@ -198,7 +202,7 @@ export function AppShell() {
                   <span className="text-xs font-extrabold truncate max-w-[90px]">
                     {me.name}
                   </span>
-                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#121318] text-[#D8FF3E]">
+                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[var(--surface-dark)] text-[var(--accent-lime)]">
                     {cloudMode === "firestore" ? "Cloud 🟢" : "Swap"}
                   </span>
                 </button>
@@ -210,7 +214,7 @@ export function AppShell() {
                 {!isEmbedded && (
                   <button
                     onClick={() => setPhonePreview(true)}
-                    className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-[#121318] bg-white text-[#121318] text-xs font-extrabold cursor-pointer hover:bg-[#D8FF3E] transition-colors whitespace-nowrap"
+                    className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border-strong)] theme-surface text-xs font-extrabold cursor-pointer hover:bg-[var(--accent-lime)] hover:text-[#181920] transition-colors whitespace-nowrap"
                     title="Toggle Mobile Frame Preview"
                   >
                     <Smartphone className="w-3.5 h-3.5" />
@@ -218,26 +222,45 @@ export function AppShell() {
                   </button>
                 )}
 
+                {/* Dual Theme Switcher Pill */}
+                <motion.button
+                  whileTap={{ scale: 0.9, rotate: 12 }}
+                  onClick={toggleTheme}
+                  className="w-9 h-9 rounded-full theme-surface border border-[var(--border-strong)] flex items-center justify-center cursor-pointer hover:bg-[var(--accent-purple)] hover:text-[#181920] transition-colors"
+                  aria-label="Toggle theme"
+                  title={
+                    theme === "cream"
+                      ? "Switch to Midnight Velvet theme"
+                      : "Switch to Soft Cream theme"
+                  }
+                >
+                  {theme === "cream" ? (
+                    <Moon className="w-4 h-4" />
+                  ) : (
+                    <Sun className="w-4 h-4 text-[var(--accent-lime)]" />
+                  )}
+                </motion.button>
+
                 <button
                   onClick={toggleSfx}
-                  className="w-9 h-9 rounded-full bg-white border-2 border-[#121318] flex items-center justify-center cursor-pointer hover:bg-[#D8FF3E]"
+                  className="w-9 h-9 rounded-full theme-surface border border-[var(--border-strong)] flex items-center justify-center cursor-pointer hover:bg-[var(--accent-lime)] hover:text-[#181920] transition-colors"
                   aria-label="Toggle sound effects"
                 >
                   {sfxOn ? (
                     <Volume2 className="w-4 h-4" />
                   ) : (
-                    <VolumeX className="w-4 h-4 text-[#121318]/45" />
+                    <VolumeX className="w-4 h-4 opacity-45" />
                   )}
                 </button>
 
                 <button
                   onClick={() => setAlertsOpen(true)}
-                  className="relative w-9 h-9 rounded-full bg-white border-2 border-[#121318] flex items-center justify-center cursor-pointer hover:bg-[#D8FF3E]"
+                  className="relative w-9 h-9 rounded-full theme-surface border border-[var(--border-strong)] flex items-center justify-center cursor-pointer hover:bg-[var(--accent-lime)] hover:text-[#181920] transition-colors"
                   aria-label="Open notifications"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF6B8B] text-white text-[10px] font-black flex items-center justify-center border border-[#121318]">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF6B8B] text-white text-[10px] font-black flex items-center justify-center border border-[var(--bg-canvas)]">
                       {unreadCount}
                     </span>
                   )}
@@ -245,7 +268,7 @@ export function AppShell() {
 
                 <button
                   onClick={() => setSettingsOpen(true)}
-                  className="w-9 h-9 rounded-full bg-[#121318] text-[#D8FF3E] border-2 border-[#121318] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[var(--surface-dark)] text-[var(--accent-lime)] border border-[var(--border-strong)] flex items-center justify-center cursor-pointer"
                   aria-label="Open space settings"
                 >
                   <Settings2 className="w-4 h-4" />
@@ -258,7 +281,7 @@ export function AppShell() {
           <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pb-10 flex gap-6">
             {/* Desktop Sidebar Rail */}
             <aside className="hidden lg:flex flex-col w-56 shrink-0 gap-3 sticky top-20 self-start">
-                <div className="rounded-[26px] bg-[#121318] text-white p-3 space-y-1.5 sticker-card-dark">
+                <div className="rounded-[26px] bg-[var(--surface-dark)] text-white p-3 space-y-1.5 sticker-card-dark">
                   {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const active = activeTab === item.id;
@@ -268,7 +291,7 @@ export function AppShell() {
                         onClick={() => setActiveTab(item.id)}
                         className={`relative w-full px-3.5 py-2.5 rounded-2xl flex items-center gap-3 text-sm font-extrabold cursor-pointer transition-colors ${
                           active
-                            ? "text-[#121318]"
+                            ? "text-[#181920]"
                             : "text-white/75 hover:text-white"
                         }`}
                       >
@@ -277,10 +300,10 @@ export function AppShell() {
                             layoutId="desktop-nav-pill"
                             transition={{
                               type: "spring",
-                              stiffness: 350,
+                              stiffness: 320,
                               damping: 28,
                             }}
-                            className="absolute inset-0 rounded-2xl bg-[#D8FF3E]"
+                            className="absolute inset-0 rounded-2xl bg-[var(--accent-lime)]"
                           />
                         )}
                         <Icon className="w-4 h-4 relative z-10" />
@@ -292,7 +315,7 @@ export function AppShell() {
 
                 <button
                   onClick={() => setAddWishOpen(true)}
-                  className="w-full py-3 rounded-2xl bg-[#B97BFF] text-[#121318] font-extrabold text-sm sticker-btn flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 rounded-2xl bg-[var(--accent-purple)] text-[#181920] font-extrabold text-sm sticker-btn flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   Make a Wish
@@ -301,16 +324,16 @@ export function AppShell() {
                 {/* Live Mini Timer Widget */}
                 <div
                   onClick={() => setActiveTab("together")}
-                  className="rounded-2xl bg-white p-3.5 border-2 border-[#121318] shadow-[0_3px_0_#121318] cursor-pointer hover:bg-[#F4FFD1]"
+                  className="rounded-2xl theme-surface p-3.5 border border-[var(--border-ink)] shadow-sm cursor-pointer hover:bg-[var(--tint-lime)] transition-colors"
                 >
-                  <div className="text-[10px] font-black uppercase tracking-wider text-[#9333EA]">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-[#9D7BFF]">
                     Co-Study Status
                   </div>
                   <div className="font-[family-name:var(--font-display)] text-xl font-bold mt-0.5 tabular-nums">
                     {Math.floor(timer.remainingSec / 60)}:
                     {String(timer.remainingSec % 60).padStart(2, "0")}
                   </div>
-                  <div className="text-[11px] font-bold text-[#121318]/65">
+                  <div className="text-[11px] font-bold theme-muted">
                     {timer.isRunning ? "Timer live 🟢" : "Tap to focus together"}
                   </div>
                 </div>
@@ -321,10 +344,10 @@ export function AppShell() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {activeTab === "home" && (
                     <HomeDashboard
@@ -347,7 +370,7 @@ export function AppShell() {
 
           {/* Mobile Floating Bottom Dock */}
           <nav className="lg:hidden fixed bottom-4 inset-x-4 z-40 max-w-md mx-auto">
-            <div className="rounded-[28px] bg-[#121318] text-white p-1.5 border-2 border-white/15 shadow-[0_10px_25px_rgba(18,19,24,0.38)] flex items-center justify-between gap-1">
+            <div className="rounded-[28px] bg-[var(--surface-dark)] text-white p-1.5 border border-white/15 shadow-2xl flex items-center justify-between gap-1">
               {NAV_ITEMS.slice(0, 2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -356,7 +379,7 @@ export function AppShell() {
                     key={item.id}
                     onClick={() => setActiveTab(item.id)}
                     className={`relative flex-1 py-2.5 rounded-[22px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold cursor-pointer ${
-                      active ? "text-[#121318]" : "text-white/70"
+                      active ? "text-[#181920]" : "text-white/70"
                     }`}
                   >
                     {active && (
@@ -364,10 +387,10 @@ export function AppShell() {
                         layoutId="mobile-nav-pill"
                         transition={{
                           type: "spring",
-                          stiffness: 380,
+                          stiffness: 340,
                           damping: 28,
                         }}
-                        className="absolute inset-0 rounded-[22px] bg-[#D8FF3E]"
+                        className="absolute inset-0 rounded-[22px] bg-[var(--accent-lime)]"
                       />
                     )}
                     <Icon className="w-4 h-4 relative z-10" />
@@ -380,7 +403,7 @@ export function AppShell() {
               <motion.button
                 whileTap={{ scale: 0.9 }}
                 onClick={() => setAddWishOpen(true)}
-                className="w-12 h-12 rounded-2xl bg-[#B97BFF] text-[#121318] border-2 border-white flex items-center justify-center shrink-0 mx-0.5 shadow-md cursor-pointer"
+                className="w-12 h-12 rounded-2xl bg-[var(--accent-purple)] text-[#181920] border border-white/60 flex items-center justify-center shrink-0 mx-0.5 shadow-md cursor-pointer"
                 aria-label="Add wish"
               >
                 <Plus className="w-6 h-6 stroke-[2.8]" />
@@ -394,7 +417,7 @@ export function AppShell() {
                     key={item.id}
                     onClick={() => setActiveTab(item.id)}
                     className={`relative flex-1 py-2.5 rounded-[22px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold cursor-pointer ${
-                      active ? "text-[#121318]" : "text-white/70"
+                      active ? "text-[#181920]" : "text-white/70"
                     }`}
                   >
                     {active && (
@@ -402,10 +425,10 @@ export function AppShell() {
                         layoutId="mobile-nav-pill"
                         transition={{
                           type: "spring",
-                          stiffness: 380,
+                          stiffness: 340,
                           damping: 28,
                         }}
-                        className="absolute inset-0 rounded-[22px] bg-[#D8FF3E]"
+                        className="absolute inset-0 rounded-[22px] bg-[var(--accent-lime)]"
                       />
                     )}
                     <Icon className="w-4 h-4 relative z-10" />

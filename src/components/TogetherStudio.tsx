@@ -220,21 +220,21 @@ export function TogetherStudio() {
           </div>
 
           {/* Ambient Soundscape Mixer */}
-          <div className="rounded-[26px] bg-white p-4 sticker-card">
+          <div className="rounded-[26px] theme-surface p-4 sticker-card">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-[#5CE1E6] border-2 border-[#121318] flex items-center justify-center">
+                <span className="w-8 h-8 rounded-xl bg-[var(--accent-cyan)] text-[#181920] flex items-center justify-center">
                   <Headphones className="w-4 h-4" />
                 </span>
                 <div>
                   <h3 className="font-extrabold text-sm">Cozy Audio Mixer</h3>
-                  <p className="text-[11px] font-medium text-[#121318]/60">
+                  <p className="text-[11px] font-medium theme-muted">
                     Real Web-Audio focus soundscapes
                   </p>
                 </div>
               </div>
               {ambient !== "off" && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#D8FF3E] border border-[#121318] text-[10px] font-black animate-pulse">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-lime)] text-[#181920] text-[10px] font-black animate-pulse">
                   PLAYING 🎵
                 </span>
               )}
@@ -252,10 +252,10 @@ export function TogetherStudio() {
                 <button
                   key={s.id}
                   onClick={() => handleAmbient(s.id)}
-                  className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold border-2 border-[#121318] cursor-pointer transition-all ${
+                  className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold border border-[var(--border-ink)] cursor-pointer transition-all ${
                     ambient === s.id
-                      ? "bg-[#121318] text-[#D8FF3E] shadow-[0_2px_0_#B97BFF]"
-                      : "bg-[#F6F5F0] text-[#121318] hover:bg-white"
+                      ? "bg-[var(--surface-dark)] text-[var(--accent-lime)]"
+                      : "theme-surface-soft"
                   }`}
                 >
                   {s.label}
@@ -268,7 +268,7 @@ export function TogetherStudio() {
         {/* RIGHT: Live Moods, Sticker Nudges, Shared To-Dos */}
         <div className="lg:col-span-5 space-y-5">
           {/* Live Couple Desk Presence */}
-          <div className="rounded-[26px] bg-[#E9D5FF] p-4 sticker-card space-y-3">
+          <div className="rounded-[26px] bg-[var(--tint-purple)] p-4 sticker-card space-y-3">
             <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">
               Desk Presence 👀
             </h3>
@@ -277,7 +277,7 @@ export function TogetherStudio() {
               {[me, partner].map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-2xl bg-white p-3 border-2 border-[#121318] flex items-center gap-2.5"
+                  className="rounded-2xl theme-surface p-3 border border-[var(--border-ink)] flex items-center gap-2.5"
                 >
                   <MascotAvatar
                     mascot={p.mascot}
@@ -288,7 +288,7 @@ export function TogetherStudio() {
                     <div className="text-xs font-black truncate">
                       {p.name} {p.id === activeUser && "(You)"}
                     </div>
-                    <div className="text-[11px] font-semibold text-[#121318]/75 leading-tight">
+                    <div className="text-[11px] font-semibold theme-muted leading-tight">
                       {p.statusEmoji} {p.statusText}
                     </div>
                   </div>
@@ -302,10 +302,10 @@ export function TogetherStudio() {
                 <button
                   key={st.text}
                   onClick={() => updatePartnerStatus(st.emoji, st.text)}
-                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold border-2 border-[#121318] shrink-0 cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold border border-[var(--border-ink)] shrink-0 cursor-pointer transition-colors ${
                     me.statusText === st.text
-                      ? "bg-[#D8FF3E]"
-                      : "bg-white hover:bg-white/80"
+                      ? "bg-[var(--accent-lime)] text-[#181920]"
+                      : "theme-surface"
                   }`}
                 >
                   {st.emoji} {st.text}
@@ -315,7 +315,7 @@ export function TogetherStudio() {
           </div>
 
           {/* Cute Sticker Nudges */}
-          <div className="rounded-[26px] bg-white p-4 sticker-card">
+          <div className="rounded-[26px] theme-surface p-4 sticker-card">
             <h3 className="font-[family-name:var(--font-display)] text-lg font-bold mb-2">
               Nudge {partner.name} 💌
             </h3>
@@ -325,7 +325,7 @@ export function TogetherStudio() {
                   key={n.label}
                   whileTap={{ scale: 0.94 }}
                   onClick={() => sendNudge(n.emoji, n.label)}
-                  className="p-2.5 rounded-2xl bg-[#F6F5F0] hover:bg-[#D8FF3E] border-2 border-[#121318] text-left transition-colors cursor-pointer"
+                  className="p-2.5 rounded-2xl theme-surface-soft hover:bg-[var(--accent-lime)] hover:text-[#181920] border border-[var(--border-ink)] text-left transition-colors cursor-pointer"
                 >
                   <span className="text-lg">{n.emoji}</span>
                   <div className="text-[11px] font-extrabold mt-0.5 leading-snug">
@@ -337,12 +337,12 @@ export function TogetherStudio() {
           </div>
 
           {/* Shared Couple Study/Work To-Do List */}
-          <div className="rounded-[26px] bg-white p-4 sticker-card space-y-3">
+          <div className="rounded-[26px] theme-surface p-4 sticker-card space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">
                 Shared To-Do Board 📝
               </h3>
-              <span className="text-xs font-extrabold text-[#9333EA]">
+              <span className="text-xs font-extrabold text-[#9D7BFF]">
                 {studyTasks.filter((t) => t.completed).length}/{studyTasks.length} done
               </span>
             </div>
@@ -353,14 +353,14 @@ export function TogetherStudio() {
                 value={taskInput}
                 onChange={(e) => setTaskInput(e.target.value)}
                 placeholder="Add study or work goal..."
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F6F5F0] border-2 border-[#121318] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#B97BFF]"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl theme-surface-soft border border-[var(--border-strong)] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
               />
               <select
                 value={taskOwner}
                 onChange={(e) =>
                   setTaskOwner(e.target.value as PartnerId | "both")
                 }
-                className="px-2 py-2 rounded-xl bg-[#D8FF3E] border-2 border-[#121318] text-xs font-extrabold cursor-pointer"
+                className="px-2 py-2 rounded-xl bg-[var(--accent-lime)] text-[#181920] border border-[var(--border-ink)] text-xs font-extrabold cursor-pointer"
               >
                 <option value="both">Both 🤝</option>
                 <option value={activeUser}>Me</option>
@@ -368,7 +368,7 @@ export function TogetherStudio() {
               </select>
               <button
                 type="submit"
-                className="w-9 h-9 rounded-xl bg-[#121318] text-[#D8FF3E] flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-[var(--surface-dark)] text-[var(--accent-lime)] flex items-center justify-center shrink-0 cursor-pointer"
                 aria-label="Add task"
               >
                 <Plus className="w-4 h-4" />
@@ -379,8 +379,8 @@ export function TogetherStudio() {
               {studyTasks.map((task) => (
                 <div
                   key={task.id}
-                  className={`p-2.5 rounded-2xl border-2 border-[#121318] flex items-center justify-between gap-2 transition-colors ${
-                    task.completed ? "bg-[#F4FFD1]" : "bg-[#F6F5F0]"
+                  className={`p-2.5 rounded-2xl border border-[var(--border-ink)] flex items-center justify-between gap-2 transition-colors ${
+                    task.completed ? "bg-[var(--tint-lime)]" : "theme-surface-soft"
                   }`}
                 >
                   <button
@@ -388,15 +388,17 @@ export function TogetherStudio() {
                     className="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer"
                   >
                     <span
-                      className={`w-5 h-5 rounded-lg border-2 border-[#121318] flex items-center justify-center shrink-0 ${
-                        task.completed ? "bg-[#D8FF3E]" : "bg-white"
+                      className={`w-5 h-5 rounded-lg border border-[var(--border-strong)] flex items-center justify-center shrink-0 ${
+                        task.completed
+                          ? "bg-[var(--accent-lime)] text-[#181920]"
+                          : "theme-surface"
                       }`}
                     >
                       {task.completed && <Check className="w-3.5 h-3.5" />}
                     </span>
                     <span
                       className={`text-xs font-bold leading-snug ${
-                        task.completed ? "line-through text-[#121318]/50" : ""
+                        task.completed ? "line-through opacity-50" : ""
                       }`}
                     >
                       {task.title}
@@ -404,14 +406,14 @@ export function TogetherStudio() {
                   </button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="px-2 py-0.5 rounded-full bg-white border border-[#121318] text-[10px] font-extrabold">
+                    <span className="px-2 py-0.5 rounded-full theme-surface border border-[var(--border-ink)] text-[10px] font-extrabold">
                       {task.owner === "both"
                         ? "🤝"
                         : partners[task.owner].name}
                     </span>
                     <button
                       onClick={() => deleteStudyTask(task.id)}
-                      className="text-[#121318]/40 hover:text-[#EF4444] cursor-pointer"
+                      className="opacity-45 hover:text-[#EF4444] hover:opacity-100 cursor-pointer"
                       aria-label="Delete task"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

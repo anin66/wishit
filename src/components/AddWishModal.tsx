@@ -80,11 +80,11 @@ export function AddWishModal({
             exit={{ y: "100%", scale: 0.96 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-[#F6F5F0] rounded-t-[32px] sm:rounded-[32px] border-t-[3px] sm:border-[3px] border-[#121318] shadow-[0_-4px_0_#121318] sm:shadow-[0_8px_0_#121318] p-5 pb-8 sm:p-6 max-h-[90dvh] overflow-y-auto"
+            className="w-full sm:max-w-md bg-[var(--bg-canvas)] text-[var(--ink)] rounded-t-[32px] sm:rounded-[32px] border-t-2 sm:border-2 border-[var(--border-strong)] shadow-2xl p-5 pb-8 sm:p-6 max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between mb-4">
               <div>
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#D8FF3E] border-2 border-[#121318] text-[11px] font-extrabold uppercase tracking-wider">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--accent-lime)] text-[#181920] text-[11px] font-extrabold uppercase tracking-wider">
                   New Wish for {partners[activeUser].name}
                 </span>
                 <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold mt-1">
@@ -93,7 +93,7 @@ export function AddWishModal({
               </div>
               <button
                 onClick={onClose}
-                className="w-10 h-10 rounded-full bg-white sticker-btn flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full theme-surface sticker-btn flex items-center justify-center cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -103,7 +103,7 @@ export function AddWishModal({
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Emoji Sticker Picker */}
               <div>
-                <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                   Pick a Sticker Icon
                 </label>
                 <div className="flex gap-2 overflow-x-auto no-scrollbar py-2">
@@ -112,10 +112,10 @@ export function AddWishModal({
                       type="button"
                       key={em}
                       onClick={() => setEmoji(em)}
-                      className={`w-11 h-11 rounded-2xl text-xl shrink-0 flex items-center justify-center transition-transform cursor-pointer border-2 border-[#121318] ${
+                      className={`w-11 h-11 rounded-2xl text-xl shrink-0 flex items-center justify-center transition-transform cursor-pointer border border-[var(--border-strong)] ${
                         emoji === em
-                          ? "bg-[#D8FF3E] scale-110 shadow-[0_3px_0_#121318]"
-                          : "bg-white hover:bg-white/80"
+                          ? "bg-[var(--accent-lime)] text-[#181920] scale-110 shadow-sm"
+                          : "theme-surface"
                       }`}
                     >
                       {em}
@@ -126,7 +126,7 @@ export function AddWishModal({
 
               {/* Wish Title */}
               <div>
-                <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                   What do you want?
                 </label>
                 <input
@@ -135,14 +135,14 @@ export function AddWishModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Jellycat Plushie, Matcha Whisk Set..."
-                  className="mt-1.5 w-full px-4 py-3 rounded-2xl bg-white border-2 border-[#121318] font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-[#B97BFF]"
+                  className="mt-1.5 w-full px-4 py-3 rounded-2xl theme-surface border border-[var(--border-strong)] font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
                 />
               </div>
 
               {/* Price & Color Tag */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                  <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                     Price ($)
                   </label>
                   <input
@@ -151,32 +151,32 @@ export function AddWishModal({
                     max="9999"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="mt-1.5 w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-[#121318] font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#B97BFF]"
+                    className="mt-1.5 w-full px-4 py-2.5 rounded-2xl theme-surface border border-[var(--border-strong)] font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                  <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                     Card Vibe
                   </label>
                   <div className="mt-1.5 flex items-center gap-2 h-[42px]">
                     {COLOR_TAGS.map((c) => {
                       const hex =
                         c === "lime"
-                          ? "#D8FF3E"
+                          ? "#DCF878"
                           : c === "purple"
-                            ? "#B97BFF"
+                            ? "#CEB2FF"
                             : c === "pink"
-                              ? "#FF6B8B"
-                              : "#5CE1E6";
+                              ? "#FFA1B8"
+                              : "#9CECEB";
                       return (
                         <button
                           type="button"
                           key={c}
                           onClick={() => setColorTag(c)}
                           style={{ backgroundColor: hex }}
-                          className={`w-8 h-8 rounded-full border-2 border-[#121318] cursor-pointer transition-transform ${
+                          className={`w-8 h-8 rounded-full border border-[var(--border-strong)] cursor-pointer transition-transform ${
                             colorTag === c
-                              ? "scale-115 ring-2 ring-[#121318] ring-offset-2"
+                              ? "scale-115 ring-2 ring-[var(--accent-purple)] ring-offset-2"
                               : "opacity-75"
                           }`}
                           aria-label={c}
@@ -189,7 +189,7 @@ export function AddWishModal({
 
               {/* Category Chips */}
               <div>
-                <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                   Category
                 </label>
                 <div className="mt-1.5 flex flex-wrap gap-2">
@@ -201,10 +201,10 @@ export function AddWishModal({
                         type="button"
                         key={cat}
                         onClick={() => setCategory(cat)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold border-2 border-[#121318] cursor-pointer transition-all ${
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border-strong)] cursor-pointer transition-all ${
                           active
-                            ? "bg-[#121318] text-[#D8FF3E] shadow-[0_2px_0_#B97BFF]"
-                            : "bg-white text-[#121318]"
+                            ? "bg-[var(--surface-dark)] text-[var(--accent-lime)]"
+                            : "theme-surface"
                         }`}
                       >
                         {meta.emoji} {meta.label}
@@ -216,7 +216,7 @@ export function AddWishModal({
 
               {/* Priority */}
               <div>
-                <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                   How badly do you want it?
                 </label>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -231,10 +231,10 @@ export function AddWishModal({
                       type="button"
                       key={p.id}
                       onClick={() => setPriority(p.id)}
-                      className={`py-2 rounded-2xl text-xs font-extrabold border-2 border-[#121318] cursor-pointer ${
+                      className={`py-2 rounded-2xl text-xs font-extrabold border border-[var(--border-strong)] cursor-pointer ${
                         priority === p.id
-                          ? "bg-[#B97BFF] text-[#121318] shadow-[0_3px_0_#121318]"
-                          : "bg-white text-[#121318]/75"
+                          ? "bg-[var(--accent-purple)] text-[#181920]"
+                          : "theme-surface theme-muted"
                       }`}
                     >
                       {p.label}
@@ -245,7 +245,7 @@ export function AddWishModal({
 
               {/* Note & Link */}
               <div>
-                <label className="text-xs font-extrabold uppercase tracking-wide text-[#121318]/70">
+                <label className="text-xs font-extrabold uppercase tracking-wide theme-muted">
                   Cute Note for Partner
                 </label>
                 <textarea
@@ -253,24 +253,24 @@ export function AddWishModal({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Color preference, size, or why it's cute..."
-                  className="mt-1.5 w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-[#121318] font-medium text-sm focus:outline-none focus:ring-2 focus:ring-[#B97BFF]"
+                  className="mt-1.5 w-full px-4 py-2.5 rounded-2xl theme-surface border border-[var(--border-strong)] font-medium text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
                 />
               </div>
 
               <div className="relative">
-                <Link2 className="w-4 h-4 absolute left-3.5 top-3.5 text-[#121318]/50" />
+                <Link2 className="w-4 h-4 absolute left-3.5 top-3.5 opacity-45" />
                 <input
                   type="url"
                   value={link}
                   onChange={(e) => setLink(e.target.value)}
                   placeholder="Optional shop link (https://...)"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border-2 border-[#121318] font-medium text-sm focus:outline-none focus:ring-2 focus:ring-[#B97BFF]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl theme-surface border border-[var(--border-strong)] font-medium text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-2xl bg-[#D8FF3E] text-[#121318] font-extrabold text-base sticker-btn flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 rounded-2xl bg-[var(--accent-lime)] text-[#181920] font-extrabold text-base sticker-btn flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Sparkles className="w-5 h-5" />
                 Post Wish to Our Board

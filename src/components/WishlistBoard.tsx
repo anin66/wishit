@@ -67,8 +67,8 @@ export function WishlistBoard({
     });
   }, [wishes, scope, activeUser, partnerUser, catFilter, query]);
 
-  const handleShare = (wish: WishItem) => {
-    sendMessage(`Look at this wish: ${wish.title} ${wish.emoji}`, {
+  const handleShare = async (wish: WishItem) => {
+    await sendMessage(`Look at this wish: ${wish.title} ${wish.emoji}`, {
       type: "wish-share",
       wishId: wish.id,
     });
@@ -79,13 +79,12 @@ export function WishlistBoard({
 
   return (
     <div className="space-y-4 pb-4">
-      {/* Header + Add Button */}
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold">
             Wish Board ✨
           </h1>
-          <p className="text-xs font-semibold text-[#121318]/65">
+          <p className="text-xs font-semibold theme-muted">
             {scope === "partner"
               ? `Spoil ${partner.name} with something cute`
               : scope === "mine"
@@ -95,7 +94,7 @@ export function WishlistBoard({
         </div>
         <button
           onClick={onOpenAddWish}
-          className="px-4 py-2.5 rounded-2xl bg-[#D8FF3E] text-[#121318] font-extrabold text-xs sm:text-sm sticker-btn flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="px-4 py-2.5 rounded-2xl bg-[var(--accent-lime)] text-[#181920] font-extrabold text-xs sm:text-sm sticker-btn flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           New Wish
@@ -103,7 +102,7 @@ export function WishlistBoard({
       </div>
 
       {/* Animated Scope Switcher */}
-      <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[#121318] sticker-card-dark">
+      <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[var(--surface-dark)] sticker-card-dark">
         {(
           [
             { id: "partner", label: `${partner.name}'s` },
@@ -117,14 +116,14 @@ export function WishlistBoard({
               key={tab.id}
               onClick={() => setScope(tab.id)}
               className={`relative py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
-                active ? "text-[#121318]" : "text-white/75 hover:text-white"
+                active ? "text-[#181920]" : "text-white/75 hover:text-white"
               }`}
             >
               {active && (
                 <motion.div
                   layoutId="wish-scope-pill"
-                  transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                  className="absolute inset-0 rounded-xl bg-[#D8FF3E]"
+                  transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                  className="absolute inset-0 rounded-xl bg-[var(--accent-lime)]"
                 />
               )}
               <span className="relative z-10">{tab.label}</span>
@@ -136,23 +135,23 @@ export function WishlistBoard({
       {/* Search & Category Filters */}
       <div className="space-y-2.5">
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-[#121318]/50" />
+          <Search className="w-4 h-4 absolute left-3.5 top-3.5 opacity-45" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search plushies, matcha, tech..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border-2 border-[#121318] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#B97BFF]"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl theme-surface border border-[var(--border-strong)] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
           />
         </div>
 
         <div className="flex sm:flex-wrap gap-2 overflow-x-auto no-scrollbar py-0.5">
           <button
             onClick={() => setCatFilter("all")}
-            className={`px-3 py-1.5 rounded-full text-xs font-extrabold border-2 border-[#121318] shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-extrabold border border-[var(--border-strong)] shrink-0 cursor-pointer transition-colors ${
               catFilter === "all"
-                ? "bg-[#121318] text-[#D8FF3E]"
-                : "bg-white text-[#121318]"
+                ? "bg-[var(--surface-dark)] text-[var(--accent-lime)]"
+                : "theme-surface"
             }`}
           >
             All ✨
@@ -164,10 +163,10 @@ export function WishlistBoard({
               <button
                 key={cat}
                 onClick={() => setCatFilter(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs font-extrabold border-2 border-[#121318] shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-extrabold border border-[var(--border-strong)] shrink-0 cursor-pointer transition-colors ${
                   active
-                    ? "bg-[#B97BFF] text-[#121318] shadow-[0_2px_0_#121318]"
-                    : "bg-white text-[#121318]"
+                    ? "bg-[var(--accent-purple)] text-[#181920]"
+                    : "theme-surface"
                 }`}
               >
                 {meta.emoji} {meta.label}
@@ -184,13 +183,13 @@ export function WishlistBoard({
             key="empty"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="rounded-[28px] bg-white p-8 text-center sticker-card"
+            className="rounded-[28px] theme-surface p-8 text-center sticker-card"
           >
             <div className="text-4xl mb-2">🪄</div>
             <h3 className="font-[family-name:var(--font-display)] text-xl font-bold">
               Nothing here yet!
             </h3>
-            <p className="text-xs font-medium text-[#121318]/65 mt-1">
+            <p className="text-xs font-medium theme-muted mt-1">
               Tap “New Wish” to drop something adorable on the board.
             </p>
           </motion.div>
@@ -205,28 +204,31 @@ export function WishlistBoard({
 
               const cardTint =
                 wish.colorTag === "lime"
-                  ? "bg-[#F4FFD1]"
+                  ? "bg-[var(--tint-lime)]"
                   : wish.colorTag === "purple"
-                    ? "bg-[#F3E8FF]"
+                    ? "bg-[var(--tint-purple)]"
                     : wish.colorTag === "pink"
-                      ? "bg-[#FFEAF0]"
-                      : "bg-[#E4FCFE]";
+                      ? "bg-[var(--tint-pink)]"
+                      : "bg-[var(--tint-cyan)]";
 
               return (
                 <motion.div
                   layout
                   key={wish.id}
-                  initial={{ opacity: 0, y: 14 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ delay: Math.min(idx * 0.04, 0.2) }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  transition={{
+                    delay: Math.min(idx * 0.04, 0.2),
+                    duration: 0.3,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                   className={`rounded-[26px] p-4 sticker-card flex flex-col justify-between relative overflow-hidden ${
-                    wish.status === "granted" ? "bg-white" : cardTint
+                    wish.status === "granted" ? "theme-surface" : cardTint
                   }`}
                 >
-                  {/* Granted Stamp Overlay Badge */}
                   {wish.status === "granted" && (
-                    <div className="absolute top-3 right-3 rotate-6 px-3 py-1 rounded-xl bg-[#D8FF3E] border-2 border-[#121318] text-[11px] font-black uppercase shadow-[0_2px_0_#121318]">
+                    <div className="absolute top-3 right-3 rotate-3 px-3 py-1 rounded-xl bg-[var(--accent-lime)] text-[#181920] text-[11px] font-black uppercase shadow-sm">
                       ✅ Granted!
                     </div>
                   )}
@@ -234,13 +236,13 @@ export function WishlistBoard({
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-white border-2 border-[#121318] shadow-[0_2px_0_#121318] flex items-center justify-center text-2xl shrink-0">
+                        <div className="w-12 h-12 rounded-2xl theme-surface border border-[var(--border-ink)] flex items-center justify-center text-2xl shrink-0">
                           {wish.emoji}
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
-                              className="px-2 py-0.5 rounded-full text-[10px] font-black border border-[#121318]"
+                              className="px-2 py-0.5 rounded-full text-[10px] font-black"
                               style={{
                                 backgroundColor: catMeta.badgeBg,
                                 color: catMeta.textColor,
@@ -248,7 +250,7 @@ export function WishlistBoard({
                             >
                               {catMeta.label}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-white border border-[#121318] text-[10px] font-extrabold">
+                            <span className="px-2 py-0.5 rounded-full theme-surface border border-[var(--border-ink)] text-[10px] font-extrabold">
                               {wish.priority === "dream"
                                 ? "🔥 Dream"
                                 : wish.priority === "really-want"
@@ -263,17 +265,17 @@ export function WishlistBoard({
                       </div>
 
                       {wish.status !== "granted" && (
-                        <span className="px-3 py-1 rounded-full bg-[#121318] text-[#D8FF3E] text-sm font-black shrink-0">
+                        <span className="px-3 py-1 rounded-full bg-[var(--surface-dark)] text-[var(--accent-lime)] text-sm font-black shrink-0">
                           ${wish.price}
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-2.5 text-xs font-semibold text-[#121318]/80 leading-relaxed">
+                    <p className="mt-2.5 text-xs font-semibold theme-muted leading-relaxed">
                       {wish.note}
                     </p>
 
-                    <div className="mt-3 flex items-center justify-between text-[11px] font-bold text-[#121318]/65">
+                    <div className="mt-3 flex items-center justify-between text-[11px] font-bold theme-muted">
                       <div className="flex items-center gap-1.5">
                         <MascotAvatar mascot={creator.mascot} size={22} />
                         <span>Wished by {creator.name}</span>
@@ -285,14 +287,14 @@ export function WishlistBoard({
                             href={wish.link}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 underline hover:text-[#121318]"
+                            className="inline-flex items-center gap-1 underline"
                           >
                             Link <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
                         <button
-                          onClick={() => handleShare(wish)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#121318] hover:bg-[#D8FF3E] cursor-pointer"
+                          onClick={() => void handleShare(wish)}
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full theme-surface border border-[var(--border-ink)] hover:bg-[var(--accent-lime)] hover:text-[#181920] cursor-pointer transition-colors"
                           title="Send in couple chat"
                         >
                           <Send className="w-3 h-3" />
@@ -303,15 +305,15 @@ export function WishlistBoard({
                   </div>
 
                   {/* Card Actions */}
-                  <div className="mt-4 pt-3 border-t-2 border-dashed border-[#121318]/15 flex items-center gap-2">
+                  <div className="mt-4 pt-3 border-t border-dashed border-[var(--border-strong)] flex items-center gap-2">
                     {wish.status === "granted" ? (
-                      <div className="w-full flex items-center justify-between text-xs font-extrabold text-[#121318]/80">
+                      <div className="w-full flex items-center justify-between text-xs font-extrabold">
                         <span className="flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
+                          <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
                           Gifted by{" "}
                           {wish.grantedBy ? partners[wish.grantedBy].name : partner.name}
                         </span>
-                        <span className="text-[#9333EA]">${wish.price} 💖</span>
+                        <span className="text-[#9D7BFF]">${wish.price} 💖</span>
                       </div>
                     ) : !isMine ? (
                       <>
@@ -319,8 +321,8 @@ export function WishlistBoard({
                           onClick={() => claimWish(wish.id)}
                           className={`px-3 py-2 rounded-xl text-xs font-extrabold sticker-btn flex items-center gap-1.5 cursor-pointer ${
                             isClaimedByMe
-                              ? "bg-[#B97BFF] text-[#121318]"
-                              : "bg-white text-[#121318]"
+                              ? "bg-[var(--accent-purple)] text-[#181920]"
+                              : "theme-surface"
                           }`}
                         >
                           <Lock className="w-3.5 h-3.5" />
@@ -328,7 +330,7 @@ export function WishlistBoard({
                         </button>
                         <button
                           onClick={() => grantWish(wish.id)}
-                          className="flex-1 py-2 px-3 rounded-xl bg-[#D8FF3E] text-[#121318] text-xs font-extrabold sticker-btn flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-2 px-3 rounded-xl bg-[var(--accent-lime)] text-[#181920] text-xs font-extrabold sticker-btn flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Gift className="w-3.5 h-3.5" />
                           Buy & Grant! ✨
@@ -338,18 +340,18 @@ export function WishlistBoard({
                       <>
                         <div className="flex-1 text-xs font-bold flex items-center gap-1.5">
                           {wish.status === "claimed" ? (
-                            <span className="px-2.5 py-1 rounded-full bg-[#B97BFF] border border-[#121318] text-[11px] font-extrabold">
+                            <span className="px-2.5 py-1 rounded-full bg-[var(--accent-purple)] text-[#181920] text-[11px] font-extrabold">
                               🤫 {partner.name} secretly reserved this!
                             </span>
                           ) : (
-                            <span className="text-[#121318]/60 flex items-center gap-1">
+                            <span className="theme-muted flex items-center gap-1">
                               <Sparkles className="w-3.5 h-3.5" /> Waiting on board
                             </span>
                           )}
                         </div>
                         <button
                           onClick={() => deleteWish(wish.id)}
-                          className="p-2 rounded-xl bg-white text-[#EF4444] border-2 border-[#121318] hover:bg-[#FEE2E2] cursor-pointer"
+                          className="p-2 rounded-xl theme-surface text-[#EF4444] border border-[var(--border-ink)] hover:bg-[#FEE2E2] cursor-pointer"
                           aria-label="Delete wish"
                         >
                           <Trash2 className="w-4 h-4" />
