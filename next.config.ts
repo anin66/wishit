@@ -5,19 +5,6 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   compress: true,
-  async headers() {
-    return [
-      {
-        source: "/animated-emojis/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
-    ];
-  },
   experimental: {
     optimizePackageImports: ["framer-motion", "lucide-react"],
   },
