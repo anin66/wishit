@@ -1617,8 +1617,8 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
     <div
       className={
         desktopFullscreen
-          ? "fixed inset-0 z-50 bg-[var(--bg-canvas)] flex flex-col"
-          : "h-[100dvh] lg:h-[calc(100dvh-104px)] flex flex-col lg:rounded-[28px] lg:border lg:border-[var(--border-strong)] lg:shadow-lg overflow-hidden bg-[var(--surface)]"
+          ? "fixed inset-0 z-[70] h-dvh w-screen bg-[var(--bg-canvas)] flex flex-col overflow-hidden"
+          : "h-[100dvh] lg:h-[calc(100dvh-104px)] lg:min-h-[520px] flex flex-col lg:rounded-[28px] lg:border lg:border-[var(--border-strong)] lg:shadow-lg overflow-hidden bg-[var(--surface)]"
       }
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
