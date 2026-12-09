@@ -12,560 +12,560 @@ export const ANIMATED_EMOJI_ASSETS: AnimatedEmojiAsset[] = [
     "label": "Angry",
     "category": "Moods & Faces",
     "src": "/animated-emojis/angry.webp",
-    "sizeKb": 292
+    "sizeKb": 113
   },
   {
     "id": "blush",
     "label": "Blush",
     "category": "Love & Cute",
     "src": "/animated-emojis/blush.webp",
-    "sizeKb": 442
+    "sizeKb": 200
   },
   {
     "id": "clinking-beer-mugs",
     "label": "Clinking Beer Mugs",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/clinking-beer-mugs.webp",
-    "sizeKb": 449
+    "sizeKb": 170
   },
   {
     "id": "collision",
     "label": "Collision",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/collision.webp",
-    "sizeKb": 451
+    "sizeKb": 170
   },
   {
     "id": "concerned",
     "label": "Concerned",
     "category": "Moods & Faces",
     "src": "/animated-emojis/concerned.webp",
-    "sizeKb": 393
+    "sizeKb": 129
   },
   {
     "id": "cowboy",
     "label": "Cowboy",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/cowboy.webp",
-    "sizeKb": 301
+    "sizeKb": 124
   },
   {
     "id": "dancer-woman-light",
     "label": "Dancer Woman Light",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/dancer-woman-light.webp",
-    "sizeKb": 412
+    "sizeKb": 167
   },
   {
     "id": "drool",
     "label": "Drool",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/drool.webp",
-    "sizeKb": 480
+    "sizeKb": 180
   },
   {
     "id": "exhale",
     "label": "Exhale",
     "category": "Moods & Faces",
     "src": "/animated-emojis/exhale.webp",
-    "sizeKb": 297
+    "sizeKb": 114
   },
   {
     "id": "expressionless",
     "label": "Expressionless",
     "category": "Moods & Faces",
     "src": "/animated-emojis/expressionless.webp",
-    "sizeKb": 217
+    "sizeKb": 76
   },
   {
     "id": "fire",
     "label": "Fire",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/fire.webp",
-    "sizeKb": 188
+    "sizeKb": 150
   },
   {
     "id": "fist",
     "label": "Fist",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/fist.webp",
-    "sizeKb": 105
+    "sizeKb": 86
   },
   {
     "id": "grimacing",
     "label": "Grimacing",
     "category": "Moods & Faces",
     "src": "/animated-emojis/grimacing.webp",
-    "sizeKb": 227
+    "sizeKb": 43
   },
   {
     "id": "grin-sweat",
     "label": "Grin Sweat",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/grin-sweat.webp",
-    "sizeKb": 476
+    "sizeKb": 194
   },
   {
     "id": "grin",
     "label": "Grin",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/grin.webp",
-    "sizeKb": 439
+    "sizeKb": 199
   },
   {
     "id": "grinning",
     "label": "Grinning",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/grinning.webp",
-    "sizeKb": 487
+    "sizeKb": 186
   },
   {
     "id": "hand-with-index-finger-and-thumb-crossed",
     "label": "Hand With Index Finger And Thumb Crossed",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/hand-with-index-finger-and-thumb-crossed.webp",
-    "sizeKb": 219
+    "sizeKb": 72
   },
   {
     "id": "handshake",
     "label": "Handshake",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/handshake.webp",
-    "sizeKb": 238
+    "sizeKb": 96
   },
   {
     "id": "happy-cry",
     "label": "Happy Cry",
     "category": "Moods & Faces",
     "src": "/animated-emojis/happy-cry.webp",
-    "sizeKb": 380
+    "sizeKb": 35
   },
   {
     "id": "head-nod",
     "label": "Head Nod",
     "category": "Moods & Faces",
     "src": "/animated-emojis/head-nod.webp",
-    "sizeKb": 370
+    "sizeKb": 149
   },
   {
     "id": "head-shake",
     "label": "Head Shake",
     "category": "Moods & Faces",
     "src": "/animated-emojis/head-shake.webp",
-    "sizeKb": 214
+    "sizeKb": 86
   },
   {
     "id": "heart-eyes-cat",
     "label": "Heart Eyes Cat",
     "category": "Love & Cute",
     "src": "/animated-emojis/heart-eyes-cat.webp",
-    "sizeKb": 650
+    "sizeKb": 243
   },
   {
     "id": "heart-eyes",
     "label": "Heart Eyes",
     "category": "Love & Cute",
     "src": "/animated-emojis/heart-eyes.webp",
-    "sizeKb": 391
+    "sizeKb": 161
   },
   {
     "id": "heart-face",
     "label": "Heart Face",
     "category": "Love & Cute",
     "src": "/animated-emojis/heart-face.webp",
-    "sizeKb": 431
+    "sizeKb": 177
   },
   {
     "id": "holding-back-tears",
     "label": "Holding Back Tears",
     "category": "Moods & Faces",
     "src": "/animated-emojis/holding-back-tears.webp",
-    "sizeKb": 739
+    "sizeKb": 211
   },
   {
     "id": "joy-cat",
     "label": "Joy Cat",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/joy-cat.webp",
-    "sizeKb": 778
+    "sizeKb": 291
   },
   {
     "id": "joy",
     "label": "Joy",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/joy.webp",
-    "sizeKb": 453
+    "sizeKb": 209
   },
   {
     "id": "kissing-closed-eyes",
     "label": "Kissing Closed Eyes",
     "category": "Love & Cute",
     "src": "/animated-emojis/kissing-closed-eyes.webp",
-    "sizeKb": 330
+    "sizeKb": 131
   },
   {
     "id": "kissing-heart",
     "label": "Kissing Heart",
     "category": "Love & Cute",
     "src": "/animated-emojis/kissing-heart.webp",
-    "sizeKb": 397
+    "sizeKb": 157
   },
   {
     "id": "kissing-smiling-eyes",
     "label": "Kissing Smiling Eyes",
     "category": "Love & Cute",
     "src": "/animated-emojis/kissing-smiling-eyes.webp",
-    "sizeKb": 518
+    "sizeKb": 193
   },
   {
     "id": "kissing",
     "label": "Kissing",
     "category": "Love & Cute",
     "src": "/animated-emojis/kissing.webp",
-    "sizeKb": 344
+    "sizeKb": 132
   },
   {
     "id": "laughing",
     "label": "Laughing",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/laughing.webp",
-    "sizeKb": 675
+    "sizeKb": 204
   },
   {
     "id": "leaves",
     "label": "Leaves",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/leaves.webp",
-    "sizeKb": 470
+    "sizeKb": 182
   },
   {
     "id": "loudly-crying",
     "label": "Loudly Crying",
     "category": "Moods & Faces",
     "src": "/animated-emojis/loudly-crying.webp",
-    "sizeKb": 489
+    "sizeKb": 185
   },
   {
     "id": "melting",
     "label": "Melting",
     "category": "Love & Cute",
     "src": "/animated-emojis/melting.webp",
-    "sizeKb": 635
+    "sizeKb": 196
   },
   {
     "id": "mouth-open",
     "label": "Mouth Open",
     "category": "Moods & Faces",
     "src": "/animated-emojis/mouth-open.webp",
-    "sizeKb": 373
+    "sizeKb": 106
   },
   {
     "id": "muscle",
     "label": "Muscle",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/muscle.webp",
-    "sizeKb": 288
+    "sizeKb": 103
   },
   {
     "id": "nerd-face",
     "label": "Nerd Face",
     "category": "Moods & Faces",
     "src": "/animated-emojis/nerd-face.webp",
-    "sizeKb": 489
+    "sizeKb": 177
   },
   {
     "id": "neutral-face",
     "label": "Neutral Face",
     "category": "Moods & Faces",
     "src": "/animated-emojis/neutral-face.webp",
-    "sizeKb": 94
+    "sizeKb": 34
   },
   {
     "id": "ocean",
     "label": "Ocean",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/ocean.webp",
-    "sizeKb": 261
+    "sizeKb": 108
   },
   {
     "id": "palm-down",
     "label": "Palm Down",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/palm-down.webp",
-    "sizeKb": 180
+    "sizeKb": 78
   },
   {
     "id": "palm-up",
     "label": "Palm Up",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/palm-up.webp",
-    "sizeKb": 288
+    "sizeKb": 104
   },
   {
     "id": "partying-face",
     "label": "Partying Face",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/partying-face.webp",
-    "sizeKb": 495
+    "sizeKb": 194
   },
   {
     "id": "pensive",
     "label": "Pensive",
     "category": "Moods & Faces",
     "src": "/animated-emojis/pensive.webp",
-    "sizeKb": 429
+    "sizeKb": 169
   },
   {
     "id": "pinch",
     "label": "Pinch",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/pinch.webp",
-    "sizeKb": 347
+    "sizeKb": 142
   },
   {
     "id": "pleading",
     "label": "Pleading",
     "category": "Love & Cute",
     "src": "/animated-emojis/pleading.webp",
-    "sizeKb": 628
+    "sizeKb": 178
   },
   {
     "id": "pointing",
     "label": "Pointing",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/pointing.webp",
-    "sizeKb": 182
+    "sizeKb": 56
   },
   {
     "id": "poop",
     "label": "Poop",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/poop.webp",
-    "sizeKb": 445
+    "sizeKb": 181
   },
   {
     "id": "rage",
     "label": "Rage",
     "category": "Moods & Faces",
     "src": "/animated-emojis/rage.webp",
-    "sizeKb": 522
+    "sizeKb": 194
   },
   {
     "id": "rain-cloud",
     "label": "Rain Cloud",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/rain-cloud.webp",
-    "sizeKb": 471
+    "sizeKb": 137
   },
   {
     "id": "rainbow",
     "label": "Rainbow",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/rainbow.webp",
-    "sizeKb": 210
+    "sizeKb": 69
   },
   {
     "id": "red-heart",
     "label": "Red Heart",
     "category": "Love & Cute",
     "src": "/animated-emojis/red-heart.webp",
-    "sizeKb": 302
+    "sizeKb": 120
   },
   {
     "id": "relieved",
     "label": "Relieved",
     "category": "Moods & Faces",
     "src": "/animated-emojis/relieved.webp",
-    "sizeKb": 494
+    "sizeKb": 187
   },
   {
     "id": "rofl",
     "label": "Rofl",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/rofl.webp",
-    "sizeKb": 262
+    "sizeKb": 210
   },
   {
     "id": "rose",
     "label": "Rose",
     "category": "Love & Cute",
     "src": "/animated-emojis/rose.webp",
-    "sizeKb": 435
+    "sizeKb": 189
   },
   {
     "id": "slightly-happy",
     "label": "Slightly Happy",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/slightly-happy.webp",
-    "sizeKb": 374
+    "sizeKb": 148
   },
   {
     "id": "smile-with-big-eyes",
     "label": "Smile With Big Eyes",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/smile-with-big-eyes.webp",
-    "sizeKb": 311
+    "sizeKb": 118
   },
   {
     "id": "smile",
     "label": "Smile",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/smile.webp",
-    "sizeKb": 337
+    "sizeKb": 131
   },
   {
     "id": "smiley-cat",
     "label": "Smiley Cat",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/smiley-cat.webp",
-    "sizeKb": 499
+    "sizeKb": 205
   },
   {
     "id": "smirk",
     "label": "Smirk",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/smirk.webp",
-    "sizeKb": 359
+    "sizeKb": 132
   },
   {
     "id": "sneeze",
     "label": "Sneeze",
     "category": "Moods & Faces",
     "src": "/animated-emojis/sneeze.webp",
-    "sizeKb": 480
+    "sizeKb": 215
   },
   {
     "id": "squinting-tongue",
     "label": "Squinting Tongue",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/squinting-tongue.webp",
-    "sizeKb": 366
+    "sizeKb": 149
   },
   {
     "id": "star-struck",
     "label": "Star Struck",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/star-struck.webp",
-    "sizeKb": 496
+    "sizeKb": 201
   },
   {
     "id": "stuck-out-tongue",
     "label": "Stuck Out Tongue",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/stuck-out-tongue.webp",
-    "sizeKb": 370
+    "sizeKb": 150
   },
   {
     "id": "sunglasses-face",
     "label": "Sunglasses Face",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/sunglasses-face.webp",
-    "sizeKb": 475
+    "sizeKb": 191
   },
   {
     "id": "sunrise",
     "label": "Sunrise",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/sunrise.webp",
-    "sizeKb": 506
+    "sizeKb": 163
   },
   {
     "id": "thumbs-up",
     "label": "Thumbs Up",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/thumbs-up.webp",
-    "sizeKb": 156
+    "sizeKb": 127
   },
   {
     "id": "tired",
     "label": "Tired",
     "category": "Moods & Faces",
     "src": "/animated-emojis/tired.webp",
-    "sizeKb": 350
+    "sizeKb": 83
   },
   {
     "id": "tornado",
     "label": "Tornado",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/tornado.webp",
-    "sizeKb": 410
+    "sizeKb": 154
   },
   {
     "id": "triumph",
     "label": "Triumph",
     "category": "Moods & Faces",
     "src": "/animated-emojis/triumph.webp",
-    "sizeKb": 295
+    "sizeKb": 105
   },
   {
     "id": "upside-down-face",
     "label": "Upside Down Face",
     "category": "Moods & Faces",
     "src": "/animated-emojis/upside-down-face.webp",
-    "sizeKb": 271
+    "sizeKb": 56
   },
   {
     "id": "warm-smile",
     "label": "Warm Smile",
     "category": "Love & Cute",
     "src": "/animated-emojis/warm-smile.webp",
-    "sizeKb": 396
+    "sizeKb": 158
   },
   {
     "id": "wave",
     "label": "Wave",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/wave.webp",
-    "sizeKb": 466
+    "sizeKb": 178
   },
   {
     "id": "wilted-flower",
     "label": "Wilted Flower",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/wilted-flower.webp",
-    "sizeKb": 659
+    "sizeKb": 242
   },
   {
     "id": "wine-glass",
     "label": "Wine Glass",
     "category": "Gestures & Nature",
     "src": "/animated-emojis/wine-glass.webp",
-    "sizeKb": 288
+    "sizeKb": 106
   },
   {
     "id": "wink",
     "label": "Wink",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/wink.webp",
-    "sizeKb": 396
+    "sizeKb": 152
   },
   {
     "id": "winky-tongue",
     "label": "Winky Tongue",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/winky-tongue.webp",
-    "sizeKb": 285
+    "sizeKb": 113
   },
   {
     "id": "woozy",
     "label": "Woozy",
     "category": "Moods & Faces",
     "src": "/animated-emojis/woozy.webp",
-    "sizeKb": 427
+    "sizeKb": 167
   },
   {
     "id": "yum",
     "label": "Yum",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/yum.webp",
-    "sizeKb": 311
+    "sizeKb": 114
   },
   {
     "id": "zany-face",
     "label": "Zany Face",
     "category": "Happy & Vibes",
     "src": "/animated-emojis/zany-face.webp",
-    "sizeKb": 395
+    "sizeKb": 157
   }
 ];
 
