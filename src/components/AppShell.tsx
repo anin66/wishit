@@ -227,7 +227,7 @@ export function AppShell() {
             <div className="min-h-dvh w-full flex flex-col">
               {/* Mobile hides main header in dedicated full-screen Connect chat */}
               <header
-                className={`sticky top-0 z-30 bg-[var(--bg-canvas)]/95 sm:bg-[var(--bg-canvas)]/88 sm:backdrop-blur-md border-b border-[var(--border-ink)] px-4 sm:px-6 py-3 ${
+                className={`sticky top-0 z-30 bg-[var(--bg-canvas)]/95 sm:bg-[var(--bg-canvas)]/88 sm:backdrop-blur-md border-b border-[var(--border-ink)] px-4 sm:px-6 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${
                   activeTab === "connect" ? "hidden lg:block" : ""
                 }`}
               >
@@ -420,7 +420,7 @@ export function AppShell() {
               </div>
 
               {activeTab !== "connect" && (
-              <nav className="lg:hidden fixed bottom-4 inset-x-4 z-40 max-w-md mx-auto">
+              <nav className="lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-40 max-w-md mx-auto">
                 <div className="rounded-[28px] bg-[var(--surface-dark)] text-white p-1.5 border border-white/15 shadow-xl flex items-center justify-between gap-1">
                   {NAV_ITEMS.slice(0, 2).map((item) => {
                     const Icon = item.icon;

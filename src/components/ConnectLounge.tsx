@@ -1819,7 +1819,7 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
 
       {/* Slim Translucent Frosted Chat Top Bar */}
       <div
-        className={`shrink-0 px-3 sm:px-4 py-2.5 backdrop-blur-md flex items-center justify-between gap-2 transition-colors ${
+        className={`shrink-0 px-3 sm:px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md flex items-center justify-between gap-2 transition-colors ${
           isGlassDark
             ? "bg-black/30 text-white border-b border-white/15"
             : "bg-[var(--bg-canvas)]/55 text-[var(--ink)] border-b border-[var(--border-ink)]"

@@ -62,14 +62,39 @@
 /* Never put overflow-x: hidden or height: 100% on html, which breaks vertical scroll on Android browsers */
 html {
   background-color: var(--bg-canvas);
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--ink);
   overflow-x: clip;
+  overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Allow text selection inside form controls and explicitly selectable text blocks */
+input,
+textarea,
+select,
+[contenteditable="true"],
+.select-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Remove 300ms mobile tap delay on interactive elements */
