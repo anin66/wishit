@@ -232,8 +232,12 @@ export function AppShell() {
             </div>
           ) : (
             <div className="min-h-dvh w-full flex flex-col">
-              {/* Mobile avoids expensive full-width backdrop-blur for 60fps scrolling */}
-              <header className="sticky top-0 z-30 bg-[var(--bg-canvas)]/95 sm:bg-[var(--bg-canvas)]/88 sm:backdrop-blur-md border-b border-[var(--border-ink)] px-4 sm:px-6 py-3">
+              {/* Mobile hides main header in dedicated full-screen Connect chat */}
+              <header
+                className={`sticky top-0 z-30 bg-[var(--bg-canvas)]/95 sm:bg-[var(--bg-canvas)]/88 sm:backdrop-blur-md border-b border-[var(--border-ink)] px-4 sm:px-6 py-3 ${
+                  activeTab === "connect" ? "hidden lg:block" : ""
+                }`}
+              >
                 <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
@@ -346,7 +350,13 @@ export function AppShell() {
                 </div>
               </header>
 
-              <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pb-10 flex gap-6">
+              <div
+                className={`flex-1 w-full max-w-6xl mx-auto flex gap-6 ${
+                  activeTab === "connect"
+                    ? "px-0 pt-0 pb-0 lg:px-6 lg:pt-4 lg:pb-4"
+                    : "px-4 sm:px-6 pt-4 pb-28 lg:pb-10"
+                }`}
+              >
                 <aside className="hidden lg:flex flex-col w-56 shrink-0 gap-3 sticky top-20 self-start">
                   <div className="rounded-[26px] bg-[var(--surface-dark)] text-white p-3 space-y-1.5 sticker-card-dark">
                     {NAV_ITEMS.map((item) => {
@@ -416,12 +426,15 @@ export function AppShell() {
                         />
                       )}
                       {activeTab === "together" && <TogetherStudio />}
-                      {activeTab === "connect" && <ConnectLounge />}
+                      {activeTab === "connect" && (
+                        <ConnectLounge onBack={() => setActiveTab("home")} />
+                      )}
                     </motion.div>
                   </AnimatePresence>
                 </main>
               </div>
 
+              {activeTab !== "connect" && (
               <nav className="lg:hidden fixed bottom-4 inset-x-4 z-40 max-w-md mx-auto">
                 <div className="rounded-[28px] bg-[var(--surface-dark)] text-white p-1.5 border border-white/15 shadow-xl flex items-center justify-between gap-1">
                   {NAV_ITEMS.slice(0, 2).map((item) => {
@@ -489,6 +502,7 @@ export function AppShell() {
                   })}
                 </div>
               </nav>
+              )}
             </div>
           )}
 
