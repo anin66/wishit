@@ -20,6 +20,7 @@ import {
 import { MascotAvatar } from "./CartoonArt";
 import { HomeDashboard, type AppTab } from "./HomeDashboard";
 import { IntroSplash } from "./IntroSplash";
+import { WishItLogo } from "./WishItLogo";
 import { soundEngine } from "@/lib/sound";
 import { useTimerTick, useWishIt } from "@/lib/store";
 
@@ -235,11 +236,9 @@ export function AppShell() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
                       onClick={() => setActiveTab("home")}
-                      className="flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="flex items-center gap-2 cursor-pointer shrink-0"
                     >
-                      <span className="w-8 h-8 rounded-xl bg-[var(--surface-dark)] text-[var(--accent-lime)] font-[family-name:var(--font-display)] font-bold text-lg flex items-center justify-center border border-[var(--border-strong)]">
-                        W
-                      </span>
+                      <WishItLogo size={34} className="shrink-0 drop-shadow-sm" />
                       <span className="font-[family-name:var(--font-display)] font-bold text-xl hidden sm:inline">
                         Wish<span className="text-[#9D7BFF]">It</span>
                       </span>
