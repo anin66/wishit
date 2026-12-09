@@ -1,18 +1,21 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import { motion } from "framer-motion";
 import { CATEGORY_META } from "@/lib/seed";
 import type { WishCategory, WishItem } from "@/types/wishit";
 
-export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
+export const SpendingDonutCard = memo(function SpendingDonutCard({
+  wishes,
+}: {
+  wishes: WishItem[];
+}) {
   const granted = wishes.filter((w) => w.status === "granted");
   const openAndClaimed = wishes.filter((w) => w.status !== "granted");
 
   const grantedTotal = granted.reduce((sum, w) => sum + w.price, 0);
   const wishlistTotal = openAndClaimed.reduce((sum, w) => sum + w.price, 0);
 
-  // Group all wishes by category for rich ring breakdown
   const totalsByCat = wishes.reduce<Partial<Record<WishCategory, number>>>(
     (acc, item) => {
       acc[item.category] = (acc[item.category] || 0) + item.price;
@@ -41,7 +44,8 @@ export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
   >((acc, [cat, value]) => {
     const prevOffset =
       acc.length > 0
-        ? acc[acc.length - 1].offset + (acc[acc.length - 1].value / grandTotal) * circumference
+        ? acc[acc.length - 1].offset +
+          (acc[acc.length - 1].value / grandTotal) * circumference
         : 0;
     const fraction = value / grandTotal;
     const dashLength = Math.max(fraction * circumference - 4, 6);
@@ -58,8 +62,13 @@ export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
 
   return (
     <div className="rounded-[28px] bg-[#121318] text-white p-5 sticker-card-dark relative overflow-hidden">
-      {/* Subtle glow */}
-      <div className="absolute -top-12 -right-12 w-36 h-36 rounded-full bg-[#B97BFF]/20 blur-2xl pointer-events-none" />
+      <div
+        className="absolute -top-12 -right-12 w-36 h-36 rounded-full pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(185,123,255,0.22) 0%, rgba(185,123,255,0) 70%)",
+        }}
+      />
 
       <div className="flex items-center justify-between mb-4">
         <div>
@@ -75,13 +84,9 @@ export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
         </span>
       </div>
 
-      {/* Ring Chart */}
       <div className="flex flex-col items-center gap-5">
         <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
-          <svg
-            viewBox="0 0 144 144"
-            className="w-full h-full -rotate-90"
-          >
+          <svg viewBox="0 0 144 144" className="w-full h-full -rotate-90">
             <circle
               cx="72"
               cy="72"
@@ -102,9 +107,9 @@ export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
                 strokeLinecap="round"
                 strokeDasharray={`${seg.dashLength} ${circumference}`}
                 strokeDashoffset={-seg.offset}
-                initial={{ opacity: 0, pathLength: 0 }}
-                animate={{ opacity: 1, pathLength: 1 }}
-                transition={{ duration: 0.7, delay: idx * 0.08 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.4, delay: idx * 0.05 }}
               />
             ))}
           </svg>
@@ -121,7 +126,6 @@ export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
           </div>
         </div>
 
-        {/* Category Breakdown List */}
         <div className="flex-1 w-full space-y-2">
           {segments.slice(0, 4).map((seg) => (
             <div
@@ -153,4 +157,4 @@ export function SpendingDonutCard({ wishes }: { wishes: WishItem[] }) {
       </div>
     </div>
   );
-}
+});

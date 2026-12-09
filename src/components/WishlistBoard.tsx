@@ -223,7 +223,7 @@ export function WishlistBoard({
                     duration: 0.3,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`rounded-[26px] p-4 sticker-card flex flex-col justify-between relative overflow-hidden ${
+                  className={`cv-auto rounded-[26px] p-4 sticker-card flex flex-col justify-between relative overflow-hidden ${
                     wish.status === "granted" ? "theme-surface" : cardTint
                   }`}
                 >

@@ -7,6 +7,7 @@ import {
   Cloud,
   Copy,
   Database,
+  Gauge,
   LogIn,
   LogOut,
   Moon,
@@ -121,6 +122,9 @@ export function SpaceSettingsDrawer({
     setActiveUser,
     theme,
     setTheme,
+    perfMode,
+    setPerfMode,
+    isLitePerf,
     partners,
     updatePartnerName,
     pairCode,
@@ -203,6 +207,42 @@ export function SpaceSettingsDrawer({
                   Midnight Velvet
                 </button>
               </div>
+            </div>
+
+            {/* Low-End Phone Performance Mode */}
+            <div className="rounded-2xl theme-surface p-4 border border-[var(--border-ink)] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider theme-muted">
+                  <Gauge className="w-4 h-4" /> Speed & Battery Mode
+                </span>
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full theme-surface-soft border border-[var(--border-ink)]">
+                  {isLitePerf ? "⚡ Lite Active" : "✨ Smooth Active"}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "auto", label: "Auto" },
+                    { id: "smooth", label: "✨ Smooth" },
+                    { id: "lite", label: "⚡ Lite" },
+                  ] as const
+                ).map((mode) => (
+                  <button
+                    key={mode.id}
+                    onClick={() => setPerfMode(mode.id)}
+                    className={`py-2 px-2.5 rounded-xl border border-[var(--border-strong)] text-xs font-extrabold cursor-pointer transition-colors ${
+                      perfMode === mode.id
+                        ? "bg-[var(--accent-lime)] text-[#181920]"
+                        : "theme-surface-soft"
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] font-medium theme-muted">
+                Lite disables heavy shadows & blurs so older phones run at 60fps.
+              </p>
             </div>
 
             {/* Google Account Status */}

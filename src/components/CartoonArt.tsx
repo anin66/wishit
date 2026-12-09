@@ -1,12 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import { motion } from "framer-motion";
 
 /**
- * Crowned Cool Kitty — inspired by the reference UI's crowned sunglasses cat!
+ * Crowned Cool Kitty — lightweight CSS idle float (zero JS animation frames)
  */
-export function CrownedKitty({
+export const CrownedKitty = memo(function CrownedKitty({
   className = "w-20 h-20",
   animate = true,
 }: {
@@ -14,31 +14,19 @@ export function CrownedKitty({
   animate?: boolean;
 }) {
   return (
-    <motion.svg
+    <svg
       viewBox="0 0 120 120"
       fill="none"
-      className={className}
-      animate={
-        animate
-          ? { y: [0, -4, 0], rotate: [-2, 2, -2] }
-          : undefined
-      }
-      transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+      className={`${className} ${animate ? "animate-float-idle" : ""}`}
     >
-      {/* White sticker outline */}
       <circle cx="60" cy="68" r="44" fill="#FFFFFF" stroke="#121318" strokeWidth="4" />
-      {/* Gold Crown */}
-      <motion.path
+      <path
         d="M36 32L42 12L55 24L60 8L65 24L78 12L84 32Z"
         fill="#FFD166"
         stroke="#121318"
         strokeWidth="3.5"
         strokeLinejoin="round"
-        animate={animate ? { rotate: [-3, 3, -3] } : undefined}
-        style={{ transformOrigin: "60px 26px" }}
-        transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
       />
-      {/* Cat Ears */}
       <path
         d="M27 52L24 27L46 40Z"
         fill="#FFE8D6"
@@ -55,7 +43,6 @@ export function CrownedKitty({
       />
       <path d="M31 46L30 34L41 41Z" fill="#FF8FA3" />
       <path d="M89 46L90 34L79 41Z" fill="#FF8FA3" />
-      {/* Cat Face */}
       <ellipse
         cx="60"
         cy="68"
@@ -65,14 +52,11 @@ export function CrownedKitty({
         stroke="#121318"
         strokeWidth="3.5"
       />
-      {/* Cool Pixel Sunglasses */}
       <rect x="29" y="54" width="27" height="16" rx="4" fill="#121318" />
       <rect x="64" y="54" width="27" height="16" rx="4" fill="#121318" />
       <rect x="54" y="58" width="12" height="5" fill="#121318" />
-      {/* Glass Glare */}
       <path d="M34 58L40 58L35 66L31 66Z" fill="#D8FF3E" />
       <path d="M69 58L75 58L70 66L66 66Z" fill="#5CE1E6" />
-      {/* Cute Blush & Smile */}
       <ellipse cx="33" cy="77" rx="5.5" ry="3.2" fill="#FF6B8B" opacity="0.6" />
       <ellipse cx="87" cy="77" rx="5.5" ry="3.2" fill="#FF6B8B" opacity="0.6" />
       <path d="M56 75L60 79L64 75Z" fill="#FF6B8B" stroke="#121318" strokeWidth="2" />
@@ -82,16 +66,15 @@ export function CrownedKitty({
         strokeWidth="3"
         strokeLinecap="round"
       />
-      {/* Whiskers */}
       <path d="M18 68H28M17 75H27M92 68H102M93 75H103" stroke="#121318" strokeWidth="2.5" strokeLinecap="round" />
-    </motion.svg>
+    </svg>
   );
-}
+});
 
 /**
  * Mochi Bear (Partner A) or Boba Bunny (Partner B) cartoon mascot avatar
  */
-export function MascotAvatar({
+export const MascotAvatar = memo(function MascotAvatar({
   mascot,
   size = 56,
   mood = "happy",
@@ -112,14 +95,11 @@ export function MascotAvatar({
         className={className}
       >
         <circle cx="50" cy="52" r="44" fill="#D8FF3E" stroke="#121318" strokeWidth="4" />
-        {/* Bear Ears */}
         <circle cx="27" cy="27" r="12" fill="#FFF2DC" stroke="#121318" strokeWidth="3.5" />
         <circle cx="73" cy="27" r="12" fill="#FFF2DC" stroke="#121318" strokeWidth="3.5" />
         <circle cx="27" cy="27" r="6" fill="#FFB3C1" />
         <circle cx="73" cy="27" r="6" fill="#FFB3C1" />
-        {/* Bear Head */}
         <ellipse cx="50" cy="55" rx="31" ry="27" fill="#FFF8EE" stroke="#121318" strokeWidth="3.5" />
-        {/* Eyes */}
         {mood === "focus" ? (
           <>
             <rect x="33" y="45" width="12" height="9" rx="2.5" stroke="#121318" strokeWidth="2.8" fill="#5CE1E6" fillOpacity="0.4" />
@@ -139,10 +119,8 @@ export function MascotAvatar({
             <circle cx="63.5" cy="49.5" r="1.3" fill="#FFFFFF" />
           </>
         )}
-        {/* Blush */}
         <ellipse cx="29" cy="59" rx="5" ry="3" fill="#FF8FA3" opacity="0.7" />
         <ellipse cx="71" cy="59" rx="5" ry="3" fill="#FF8FA3" opacity="0.7" />
-        {/* Snout */}
         <ellipse cx="50" cy="61" rx="9" ry="7" fill="#FFE6C7" />
         <ellipse cx="50" cy="58" rx="3.5" ry="2.5" fill="#121318" />
         <path d="M46 64C48 67 52 67 54 64" stroke="#121318" strokeWidth="2.5" strokeLinecap="round" />
@@ -159,12 +137,10 @@ export function MascotAvatar({
       className={className}
     >
       <circle cx="50" cy="54" r="42" fill="#B97BFF" stroke="#121318" strokeWidth="4" />
-      {/* Bunny Ears */}
       <ellipse cx="37" cy="23" rx="8" ry="18" transform="rotate(-10 37 23)" fill="#FFFFFF" stroke="#121318" strokeWidth="3.5" />
       <ellipse cx="63" cy="23" rx="8" ry="18" transform="rotate(10 63 23)" fill="#FFFFFF" stroke="#121318" strokeWidth="3.5" />
       <ellipse cx="37" cy="24" rx="3.8" ry="11" transform="rotate(-10 37 24)" fill="#FF9EBB" />
       <ellipse cx="63" cy="24" rx="3.8" ry="11" transform="rotate(10 63 24)" fill="#FF9EBB" />
-      {/* Bunny Face */}
       <ellipse cx="50" cy="58" rx="30" ry="25" fill="#FFFFFF" stroke="#121318" strokeWidth="3.5" />
       {mood === "focus" ? (
         <>
@@ -190,21 +166,21 @@ export function MascotAvatar({
       <path d="M45 65C47.5 68 52.5 68 55 65" stroke="#121318" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
-}
+});
 
-/**
- * Cute Bouncing Gift Box Cartoon Sticker
- */
-export function GiftBoxSticker({ className = "w-16 h-16" }: { className?: string }) {
+export const GiftBoxSticker = memo(function GiftBoxSticker({
+  className = "w-16 h-16",
+}: {
+  className?: string;
+}) {
   return (
     <motion.svg
       viewBox="0 0 100 100"
       fill="none"
       className={className}
-      whileHover={{ scale: 1.08, rotate: 6 }}
-      whileTap={{ scale: 0.92 }}
+      whileHover={{ scale: 1.06, rotate: 5 }}
+      whileTap={{ scale: 0.94 }}
     >
-      {/* Ribbon Loops */}
       <path
         d="M50 30C35 14 20 22 30 33C36 39 50 34 50 30Z"
         fill="#FF6B8B"
@@ -217,44 +193,36 @@ export function GiftBoxSticker({ className = "w-16 h-16" }: { className?: string
         stroke="#121318"
         strokeWidth="3.5"
       />
-      {/* Box Body */}
       <rect x="20" y="42" width="60" height="44" rx="10" fill="#D8FF3E" stroke="#121318" strokeWidth="3.5" />
-      {/* Box Lid */}
       <rect x="15" y="30" width="70" height="16" rx="7" fill="#B97BFF" stroke="#121318" strokeWidth="3.5" />
-      {/* Vertical Ribbon */}
       <rect x="44" y="30" width="12" height="56" fill="#FF6B8B" stroke="#121318" strokeWidth="3" />
-      {/* Cute Eyes on Box */}
       <circle cx="34" cy="62" r="3" fill="#121318" />
       <circle cx="66" cy="62" r="3" fill="#121318" />
       <path d="M46 69C48 72 52 72 54 69" stroke="#121318" strokeWidth="2.5" strokeLinecap="round" />
     </motion.svg>
   );
-}
+});
 
-/**
- * Hand-drawn Smiley Sticker (like top right of reference center phone!)
- */
-export function SmileySticker({ className = "w-11 h-11" }: { className?: string }) {
+export const SmileySticker = memo(function SmileySticker({
+  className = "w-11 h-11",
+}: {
+  className?: string;
+}) {
   return (
-    <motion.svg
+    <svg
       viewBox="0 0 64 64"
       fill="none"
-      className={className}
-      animate={{ rotate: [0, 8, -8, 0] }}
-      transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+      className={`${className} animate-float-idle`}
     >
       <circle cx="32" cy="32" r="28" fill="#FFFFFF" stroke="#121318" strokeWidth="3.5" />
       <circle cx="22" cy="25" r="3.2" fill="#121318" />
       <circle cx="42" cy="25" r="3.2" fill="#121318" />
       <path d="M18 37C22 46 42 46 46 37" stroke="#121318" strokeWidth="3.5" strokeLinecap="round" />
-    </motion.svg>
+    </svg>
   );
-}
+});
 
-/**
- * Hand-drawn Doodle Sparkle
- */
-export function SparkleDoodle({
+export const SparkleDoodle = memo(function SparkleDoodle({
   color = "#D8FF3E",
   className = "w-6 h-6",
 }: {
@@ -272,39 +240,27 @@ export function SparkleDoodle({
       />
     </svg>
   );
-}
+});
 
-/**
- * Co-Study Desk Buddies Scene (both mascots studying side-by-side with laptops & coffee!)
- */
-export function CoStudyScene({ isRunning }: { isRunning: boolean }) {
+export const CoStudyScene = memo(function CoStudyScene({
+  isRunning,
+}: {
+  isRunning: boolean;
+}) {
   return (
     <div className="relative flex items-end justify-center gap-3 py-2 select-none">
-      {/* Floating study sparks when timer is active */}
       {isRunning && (
         <>
-          <motion.span
-            className="absolute -top-2 left-8 text-lg"
-            animate={{ y: [-2, -12, -2], opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2.2, repeat: Infinity }}
-          >
+          <span className="absolute -top-2 left-8 text-lg animate-float-idle">
             ✨
-          </motion.span>
-          <motion.span
-            className="absolute -top-3 right-10 text-lg"
-            animate={{ y: [-4, -14, -4], opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2.6, repeat: Infinity, delay: 0.5 }}
-          >
+          </span>
+          <span className="absolute -top-3 right-10 text-lg animate-float-idle">
             💛
-          </motion.span>
+          </span>
         </>
       )}
 
-      <motion.div
-        animate={isRunning ? { y: [0, -3, 0] } : undefined}
-        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-        className="flex flex-col items-center"
-      >
+      <div className={`flex flex-col items-center ${isRunning ? "animate-float-idle" : ""}`}>
         <MascotAvatar
           mascot="mochi-bear"
           size={64}
@@ -313,25 +269,13 @@ export function CoStudyScene({ isRunning }: { isRunning: boolean }) {
         <div className="-mt-2 px-3 py-1 rounded-lg bg-[#121318] text-[#D8FF3E] text-[10px] font-bold border-2 border-[#121318] shadow-sm">
           💻 Locked In
         </div>
-      </motion.div>
+      </div>
 
-      <motion.div
-        animate={
-          isRunning
-            ? { scale: [1, 1.18, 1], rotate: [-5, 5, -5] }
-            : { scale: 1 }
-        }
-        transition={{ duration: 1.5, repeat: Infinity }}
-        className="mb-5 text-2xl"
-      >
+      <div className="mb-5 text-2xl">
         {isRunning ? "🔥" : "☕"}
-      </motion.div>
+      </div>
 
-      <motion.div
-        animate={isRunning ? { y: [0, -3, 0] } : undefined}
-        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-        className="flex flex-col items-center"
-      >
+      <div className={`flex flex-col items-center ${isRunning ? "animate-float-idle" : ""}`}>
         <MascotAvatar
           mascot="boba-bunny"
           size={64}
@@ -340,7 +284,7 @@ export function CoStudyScene({ isRunning }: { isRunning: boolean }) {
         <div className="-mt-2 px-3 py-1 rounded-lg bg-[#FFFFFF] text-[#121318] text-[10px] font-bold border-2 border-[#121318] shadow-sm">
           📖 Cozy Mode
         </div>
-      </motion.div>
+      </div>
     </div>
   );
-}
+});

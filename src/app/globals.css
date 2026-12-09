@@ -11,8 +11,8 @@
   --muted: rgba(24, 25, 32, 0.62);
   --border-ink: rgba(24, 25, 32, 0.14);
   --border-strong: rgba(24, 25, 32, 0.24);
-  --shadow-soft: 0 8px 24px rgba(24, 25, 32, 0.06);
-  --shadow-pop: 0 4px 0 rgba(24, 25, 32, 0.14);
+  --shadow-soft: 0 6px 18px rgba(24, 25, 32, 0.05);
+  --shadow-pop: 0 3px 0 rgba(24, 25, 32, 0.12);
   --accent-lime: #DCF878;
   --accent-purple: #CEB2FF;
   --accent-pink: #FFA1B8;
@@ -21,7 +21,7 @@
   --tint-purple: #F4EEFF;
   --tint-pink: #FFF0F4;
   --tint-cyan: #EBFAFB;
-  --dot-color: rgba(24, 25, 32, 0.07);
+  --dot-color: rgba(24, 25, 32, 0.065);
 }
 
 [data-theme="midnight"] {
@@ -34,8 +34,8 @@
   --muted: rgba(244, 243, 238, 0.62);
   --border-ink: rgba(255, 255, 255, 0.11);
   --border-strong: rgba(255, 255, 255, 0.2);
-  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.42);
-  --shadow-pop: 0 4px 0 rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 8px 22px rgba(0, 0, 0, 0.36);
+  --shadow-pop: 0 3px 0 rgba(0, 0, 0, 0.38);
   --accent-lime: #D3F56A;
   --accent-purple: #BA96FF;
   --accent-pink: #FF8AA6;
@@ -44,13 +44,19 @@
   --tint-purple: #201A2C;
   --tint-pink: #281920;
   --tint-cyan: #152326;
-  --dot-color: rgba(255, 255, 255, 0.06);
+  --dot-color: rgba(255, 255, 255, 0.055);
+}
+
+:root {
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-fredoka: "Fredoka";
+  --font-caveat: "Caveat";
 }
 
 @theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
-  --font-hand: var(--font-caveat), cursive;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-fredoka), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
 }
 
 html,
@@ -58,42 +64,48 @@ body {
   background-color: var(--bg-canvas);
   color: var(--ink);
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.35s ease, color 0.35s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Remove 300ms mobile tap delay on interactive elements */
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 /* Soft Modern Cartoonic Card Surfaces */
 .sticker-card {
   border: 1.5px solid var(--border-strong);
   box-shadow: var(--shadow-soft), var(--shadow-pop);
-  transition: background-color 0.3s ease, border-color 0.3s ease,
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .sticker-card-sm {
   border: 1.5px solid var(--border-ink);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
 }
 
 .sticker-card-dark {
   border: 1.5px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 28px rgba(10, 11, 15, 0.22);
+  box-shadow: 0 8px 20px rgba(10, 11, 15, 0.2);
 }
 
 .sticker-btn {
   border: 1.5px solid rgba(24, 25, 32, 0.22);
-  box-shadow: 0 3px 0 rgba(24, 25, 32, 0.18);
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.18s ease, background-color 0.2s ease;
-}
-
-.sticker-btn:hover {
-  transform: translateY(-1px);
+  box-shadow: 0 3px 0 rgba(24, 25, 32, 0.16);
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease;
 }
 
 .sticker-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(24, 25, 32, 0.18);
 }
 
 .theme-surface {
@@ -115,6 +127,57 @@ body {
   background-color: var(--bg-canvas);
   background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
   background-size: 22px 22px;
+}
+
+/* Offscreen rendering optimization for long wish/chat lists on low-end phones */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 150px;
+}
+
+/* Lightweight GPU-only idle animations (zero JS frame loop) */
+@keyframes floatIdle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) rotate(1.5deg);
+  }
+}
+
+.animate-float-idle {
+  animation: floatIdle 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Lite Performance Mode overrides for older / low-RAM phones */
+[data-perf="lite"] .sticker-card,
+[data-perf="lite"] .sticker-card-dark,
+[data-perf="lite"] .sticker-btn {
+  box-shadow: none !important;
+  transition: none !important;
+}
+
+[data-perf="lite"] .animate-float-idle,
+[data-perf="lite"] .animate-pulse {
+  animation: none !important;
+}
+
+[data-perf="lite"] .backdrop-blur-md,
+[data-perf="lite"] .backdrop-blur-sm {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-idle,
+  .animate-pulse {
+    animation: none !important;
+  }
+  .sticker-card,
+  .sticker-btn {
+    transition: none !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

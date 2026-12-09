@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -22,7 +23,6 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import confetti from "canvas-confetti";
 import {
   clearRuntimeFirebaseConfig,
   getFirebaseAuth,
@@ -55,6 +55,7 @@ import type {
 } from "@/types/wishit";
 
 export type AppTheme = "cream" | "midnight";
+export type PerfMode = "auto" | "smooth" | "lite";
 
 interface SharedRoomState {
   partners: Record<PartnerId, PartnerProfile>;
@@ -78,6 +79,9 @@ interface WishItContextValue extends SharedRoomState {
   theme: AppTheme;
   setTheme: (theme: AppTheme) => void;
   toggleTheme: () => void;
+  perfMode: PerfMode;
+  setPerfMode: (mode: PerfMode) => void;
+  isLitePerf: boolean;
   cloudMode: "local-sync" | "firestore";
   firebaseReady: boolean;
   authUser: AuthUserInfo | null;
@@ -125,6 +129,7 @@ const USER_KEY = "wishit_active_user_v1";
 const DEMO_KEY = "wishit_demo_mode_v1";
 const ROOM_CACHE_KEY = "wishit_room_id_v1";
 const THEME_KEY = "wishit_theme_v1";
+const PERF_KEY = "wishit_perf_mode_v1";
 const CHANNEL_NAME = "wishit_sync_channel_v1";
 
 function buildDefaultState(pairCode = "MOCHI-2026"): SharedRoomState {
@@ -151,12 +156,74 @@ function generateRoomCode(): string {
   return `${prefix}-${num}`;
 }
 
+function detectLowEndDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) return true;
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    if (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 3) return true;
+    if (typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 4) {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+function scheduleStoragePersist(
+  roomId: string | null,
+  data: SharedRoomState
+) {
+  const write = () => {
+    try {
+      const serialized = JSON.stringify(data);
+      const key = roomId ? `${STORAGE_KEY}_${roomId}` : STORAGE_KEY;
+      localStorage.setItem(key, serialized);
+      localStorage.setItem(STORAGE_KEY, serialized);
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+    (
+      window as Window & { requestIdleCallback: (cb: () => void) => number }
+    ).requestIdleCallback(write);
+  } else {
+    setTimeout(write, 0);
+  }
+}
+
+async function fireCelebrationConfetti(lite: boolean) {
+  try {
+    const mod = await import("canvas-confetti");
+    const confetti = mod.default;
+    void confetti({
+      particleCount: lite ? 32 : 80,
+      spread: lite ? 55 : 75,
+      origin: { y: 0.68 },
+      disableForReducedMotion: true,
+      colors: ["#DCF878", "#CEB2FF", "#FFA1B8", "#9CECEB", "#181920"],
+    });
+  } catch {
+    // ignore confetti load failure on offline networks
+  }
+}
+
 const WishItContext = createContext<WishItContextValue | null>(null);
+const TimerTickContext = createContext<number>(INITIAL_TIMER.remainingSec);
 
 export function WishItProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SharedRoomState>(() => buildDefaultState());
+  const [liveRemainingSec, setLiveRemainingSec] = useState<number>(
+    INITIAL_TIMER.remainingSec
+  );
   const [activeUser, setActiveUserState] = useState<PartnerId>("alex");
   const [theme, setThemeState] = useState<AppTheme>("cream");
+  const [perfMode, setPerfModeState] = useState<PerfMode>("auto");
+  const [detectedLowEnd, setDetectedLowEnd] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   const [firebaseVersion, setFirebaseVersion] = useState(0);
@@ -169,23 +236,41 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
 
   const channelRef = useRef<BroadcastChannel | null>(null);
   const latestStateRef = useRef(state);
+  const liveRemainingRef = useRef(liveRemainingSec);
 
   useEffect(() => {
     latestStateRef.current = state;
   }, [state]);
 
-  // Apply theme attribute to <html>
+  useEffect(() => {
+    liveRemainingRef.current = liveRemainingSec;
+  }, [liveRemainingSec]);
+
+  const isLitePerf =
+    perfMode === "lite" || (perfMode === "auto" && detectedLowEnd);
+
+  // Apply theme & perf attributes to <html>
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute(
+        "data-perf",
+        isLitePerf ? "lite" : "smooth"
+      );
     }
-  }, [theme]);
+  }, [theme, isLitePerf]);
 
   // 1. Hydrate localStorage & BroadcastChannel on client mount
   useEffect(() => {
     const hydrateTimer = window.setTimeout(() => {
       try {
         setFirebaseReady(isFirebaseConfigured());
+        setDetectedLowEnd(detectLowEndDevice());
+
+        const savedPerf = localStorage.getItem(PERF_KEY) as PerfMode | null;
+        if (savedPerf === "auto" || savedPerf === "smooth" || savedPerf === "lite") {
+          setPerfModeState(savedPerf);
+        }
 
         const savedTheme = localStorage.getItem(THEME_KEY) as AppTheme | null;
         if (savedTheme === "cream" || savedTheme === "midnight") {
@@ -214,6 +299,10 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           if (parsed && Array.isArray(parsed.wishes)) {
             setState(parsed);
             latestStateRef.current = parsed;
+            if (typeof parsed.timer?.remainingSec === "number") {
+              setLiveRemainingSec(parsed.timer.remainingSec);
+              liveRemainingRef.current = parsed.timer.remainingSec;
+            }
           }
         }
       } catch {
@@ -224,8 +313,15 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
 
     const persistOnUnload = () => {
       try {
+        const snapshot: SharedRoomState = {
+          ...latestStateRef.current,
+          timer: {
+            ...latestStateRef.current.timer,
+            remainingSec: liveRemainingRef.current,
+          },
+        };
         const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-        localStorage.setItem(key, JSON.stringify(latestStateRef.current));
+        localStorage.setItem(key, JSON.stringify(snapshot));
       } catch {
         // ignore
       }
@@ -240,6 +336,10 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         if (incoming && incoming.updatedAt) {
           latestStateRef.current = incoming;
           setState(incoming);
+          if (typeof incoming.timer?.remainingSec === "number") {
+            setLiveRemainingSec(incoming.timer.remainingSec);
+            liveRemainingRef.current = incoming.timer.remainingSec;
+          }
         }
       };
       return () => {
@@ -351,8 +451,11 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           if (data && Array.isArray(data.wishes)) {
             latestStateRef.current = data;
             setState(data);
+            if (typeof data.timer?.remainingSec === "number") {
+              setLiveRemainingSec(data.timer.remainingSec);
+              liveRemainingRef.current = data.timer.remainingSec;
+            }
 
-            // Auto-resolve slot from room partners UID so messages always match sender!
             if (data.partners?.alex?.uid === authUser.uid) {
               setActiveUserState("alex");
               localStorage.setItem(USER_KEY, "alex");
@@ -361,14 +464,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
               localStorage.setItem(USER_KEY, "sam");
             }
 
-            try {
-              localStorage.setItem(
-                `${STORAGE_KEY}_${activeRoomId}`,
-                JSON.stringify(data)
-              );
-            } catch {
-              // ignore
-            }
+            scheduleStoragePersist(activeRoomId, data);
           }
         }
       },
@@ -384,7 +480,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const cloudMode: "local-sync" | "firestore" =
     firebaseReady && authUser && activeRoomId ? "firestore" : "local-sync";
 
-  // 4. Persist & broadcast state changes cleanly outside setState updaters
+  // 4. Persist & broadcast state changes cleanly (deferred localStorage write)
   const commitState = useCallback(
     (updater: (prev: SharedRoomState) => SharedRoomState) => {
       const next: SharedRoomState = {
@@ -393,14 +489,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       };
       latestStateRef.current = next;
       setState(next);
-
-      try {
-        const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-        localStorage.setItem(key, JSON.stringify(next));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      scheduleStoragePersist(activeRoomId, next);
       channelRef.current?.postMessage(next);
 
       const db = getFirebaseDb();
@@ -419,29 +508,27 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     [activeRoomId, authUser]
   );
 
-  // 5. Live 1-second timer tick + local checkpoint every 5 seconds
+  // 5. Isolated 1-second timer tick (NEVER re-renders WishItContext consumers!)
   useEffect(() => {
     if (!hydrated || !state.timer.isRunning) return;
     const id = window.setInterval(() => {
-      const prev = latestStateRef.current;
-      if (!prev.timer.isRunning) return;
-
-      if (prev.timer.remainingSec <= 1) {
+      const currentRem = liveRemainingRef.current;
+      if (currentRem <= 1) {
         soundEngine.playCelebration();
-        void confetti({
-          particleCount: 70,
-          spread: 65,
-          origin: { y: 0.7 },
-          colors: ["#D8FF3E", "#B97BFF", "#FF6B8B", "#5CE1E6"],
-        });
-        const completedState: SharedRoomState = {
-          ...prev,
+        void fireCelebrationConfetti(isLitePerf);
+        const prev = latestStateRef.current;
+        const resetSec = prev.timer.durationSec;
+        liveRemainingRef.current = resetSec;
+        setLiveRemainingSec(resetSec);
+
+        commitState((curr) => ({
+          ...curr,
           timer: {
-            ...prev.timer,
+            ...curr.timer,
             isRunning: false,
-            remainingSec: prev.timer.durationSec,
-            sessionsCompleted: prev.timer.sessionsCompleted + 1,
-            loveCoins: prev.timer.loveCoins + 15,
+            remainingSec: curr.timer.durationSec,
+            sessionsCompleted: curr.timer.sessionsCompleted + 1,
+            loveCoins: curr.timer.loveCoins + 15,
             updatedAt: Date.now(),
           },
           notifications: [
@@ -455,53 +542,20 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
               targetUser: "all",
               kind: "study",
             },
-            ...prev.notifications,
+            ...curr.notifications,
           ],
-          updatedAt: Date.now(),
-        };
-        latestStateRef.current = completedState;
-        setState(completedState);
-        try {
-          const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-          localStorage.setItem(key, JSON.stringify(completedState));
-        } catch {
-          // ignore
-        }
-        channelRef.current?.postMessage(completedState);
-        const db = getFirebaseDb();
-        if (db && authUser && activeRoomId) {
-          void setDoc(
-            doc(db, "rooms", activeRoomId),
-            stripUndefined(completedState),
-            { merge: true }
-          );
-        }
+        }));
         return;
       }
 
-      const nextTimerState: SharedRoomState = {
-        ...prev,
-        timer: {
-          ...prev.timer,
-          remainingSec: prev.timer.remainingSec - 1,
-        },
-      };
-      latestStateRef.current = nextTimerState;
-      setState(nextTimerState);
-
-      if (nextTimerState.timer.remainingSec % 5 === 0) {
-        try {
-          const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-          localStorage.setItem(key, JSON.stringify(nextTimerState));
-        } catch {
-          // ignore
-        }
-      }
+      const nextSec = currentRem - 1;
+      liveRemainingRef.current = nextSec;
+      setLiveRemainingSec(nextSec);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [hydrated, state.timer.isRunning, activeRoomId, authUser]);
+  }, [hydrated, state.timer.isRunning, isLitePerf, commitState]);
 
-  // Theme actions
+  // Theme & Perf actions
   const setTheme = useCallback((nextTheme: AppTheme) => {
     soundEngine.playPop(540);
     setThemeState(nextTheme);
@@ -515,6 +569,16 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(() => {
     setTheme(theme === "cream" ? "midnight" : "cream");
   }, [theme, setTheme]);
+
+  const setPerfMode = useCallback((mode: PerfMode) => {
+    soundEngine.playPop(520);
+    setPerfModeState(mode);
+    try {
+      localStorage.setItem(PERF_KEY, mode);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Auth & Pairing Actions
   const signInWithGoogle = useCallback(async () => {
@@ -612,6 +676,8 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         setActiveRoomId(code);
         latestStateRef.current = initialRoom;
         setState(initialRoom);
+        setLiveRemainingSec(initialRoom.timer.remainingSec);
+        liveRemainingRef.current = initialRoom.timer.remainingSec;
         return code;
       } catch (err) {
         setAuthError(
@@ -694,6 +760,10 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         setActiveRoomId(code);
         latestStateRef.current = nextRoom;
         setState(nextRoom);
+        if (typeof nextRoom.timer?.remainingSec === "number") {
+          setLiveRemainingSec(nextRoom.timer.remainingSec);
+          liveRemainingRef.current = nextRoom.timer.remainingSec;
+        }
         return true;
       } catch (err) {
         setAuthError(
@@ -814,12 +884,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const grantWish = useCallback(
     (wishId: string) => {
       soundEngine.playCelebration();
-      void confetti({
-        particleCount: 95,
-        spread: 80,
-        origin: { y: 0.65 },
-        colors: ["#D8FF3E", "#B97BFF", "#FF6B8B", "#5CE1E6", "#121318"],
-      });
+      void fireCelebrationConfetti(isLitePerf);
       const actorName = latestStateRef.current.partners[activeUser].name;
       commitState((prev) => {
         const target = prev.wishes.find((w) => w.id === wishId);
@@ -856,7 +921,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    [activeUser, commitState]
+    [activeUser, isLitePerf, commitState]
   );
 
   const deleteWish = useCallback(
@@ -920,6 +985,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       timer: {
         ...prev.timer,
+        remainingSec: liveRemainingRef.current,
         isRunning: !prev.timer.isRunning,
         startedBy: activeUser,
         updatedAt: Date.now(),
@@ -930,38 +996,36 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const resetTimer = useCallback(
     (mode?: StudyTimerState["mode"]) => {
       soundEngine.playPop(460);
-      commitState((prev) => {
-        const nextMode = mode || prev.timer.mode;
-        const durationSec =
-          nextMode === "focus"
-            ? 25 * 60
-            : nextMode === "deep"
-              ? 50 * 60
-              : 10 * 60;
-        return {
-          ...prev,
-          timer: {
-            ...prev.timer,
-            mode: nextMode,
-            durationSec,
-            remainingSec: durationSec,
-            isRunning: false,
-            updatedAt: Date.now(),
-          },
-        };
-      });
+      const nextMode = mode || latestStateRef.current.timer.mode;
+      const durationSec =
+        nextMode === "focus"
+          ? 25 * 60
+          : nextMode === "deep"
+            ? 50 * 60
+            : 10 * 60;
+      liveRemainingRef.current = durationSec;
+      setLiveRemainingSec(durationSec);
+      commitState((prev) => ({
+        ...prev,
+        timer: {
+          ...prev.timer,
+          mode: nextMode,
+          durationSec,
+          remainingSec: durationSec,
+          isRunning: false,
+          updatedAt: Date.now(),
+        },
+      }));
     },
     [commitState]
   );
 
   const completeTimerBonus = useCallback(() => {
     soundEngine.playCelebration();
-    void confetti({
-      particleCount: 65,
-      spread: 60,
-      origin: { y: 0.7 },
-      colors: ["#D8FF3E", "#B97BFF", "#5CE1E6"],
-    });
+    void fireCelebrationConfetti(isLitePerf);
+    const resetSec = latestStateRef.current.timer.durationSec;
+    liveRemainingRef.current = resetSec;
+    setLiveRemainingSec(resetSec);
     commitState((prev) => ({
       ...prev,
       timer: {
@@ -973,9 +1037,8 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         updatedAt: Date.now(),
       },
     }));
-  }, [commitState]);
+  }, [isLitePerf, commitState]);
 
-  // Dedicated concurrent-safe sendMessage using Firestore arrayUnion!
   const sendMessage = useCallback(
     async (
       text: string,
@@ -1003,14 +1066,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       };
       latestStateRef.current = next;
       setState(next);
-
-      try {
-        const key = activeRoomId ? `${STORAGE_KEY}_${activeRoomId}` : STORAGE_KEY;
-        localStorage.setItem(key, JSON.stringify(next));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      scheduleStoragePersist(activeRoomId, next);
       channelRef.current?.postMessage(next);
 
       const db = getFirebaseDb();
@@ -1023,7 +1079,6 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           setAuthError(null);
           return true;
         } catch (err) {
-          // Fallback to setDoc merge if doc structure needed merge
           try {
             await setDoc(
               doc(db, "rooms", activeRoomId),
@@ -1139,6 +1194,8 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
 
   const resetDemoData = useCallback(() => {
     const fresh = buildDefaultState(activeRoomId || "MOCHI-2026");
+    liveRemainingRef.current = fresh.timer.remainingSec;
+    setLiveRemainingSec(fresh.timer.remainingSec);
     commitState(() => fresh);
   }, [commitState, activeRoomId]);
 
@@ -1148,54 +1205,108 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const needsPairing =
     !demoMode && firebaseReady && Boolean(authUser) && !activeRoomId;
 
+  const contextValue = useMemo<WishItContextValue>(
+    () => ({
+      ...state,
+      activeUser,
+      partnerUser,
+      setActiveUser,
+      theme,
+      setTheme,
+      toggleTheme,
+      perfMode,
+      setPerfMode,
+      isLitePerf,
+      cloudMode,
+      firebaseReady,
+      authUser,
+      authLoading,
+      authError,
+      clearAuthError,
+      activeRoomId,
+      needsAuthGate,
+      needsPairing,
+      demoMode,
+      enterDemoMode,
+      exitDemoMode,
+      signInWithGoogle,
+      signOutUser,
+      createCoupleRoom,
+      joinCoupleRoom,
+      connectFirebaseConfig,
+      disconnectFirebaseConfig,
+      addWish,
+      claimWish,
+      grantWish,
+      deleteWish,
+      addStudyTask,
+      toggleStudyTask,
+      deleteStudyTask,
+      toggleTimer,
+      resetTimer,
+      completeTimerBonus,
+      sendMessage,
+      reactToMessage,
+      sendNudge,
+      updatePartnerStatus,
+      updatePartnerName,
+      markNotificationsRead,
+      resetDemoData,
+    }),
+    [
+      state,
+      activeUser,
+      partnerUser,
+      setActiveUser,
+      theme,
+      setTheme,
+      toggleTheme,
+      perfMode,
+      setPerfMode,
+      isLitePerf,
+      cloudMode,
+      firebaseReady,
+      authUser,
+      authLoading,
+      authError,
+      clearAuthError,
+      activeRoomId,
+      needsAuthGate,
+      needsPairing,
+      demoMode,
+      enterDemoMode,
+      exitDemoMode,
+      signInWithGoogle,
+      signOutUser,
+      createCoupleRoom,
+      joinCoupleRoom,
+      connectFirebaseConfig,
+      disconnectFirebaseConfig,
+      addWish,
+      claimWish,
+      grantWish,
+      deleteWish,
+      addStudyTask,
+      toggleStudyTask,
+      deleteStudyTask,
+      toggleTimer,
+      resetTimer,
+      completeTimerBonus,
+      sendMessage,
+      reactToMessage,
+      sendNudge,
+      updatePartnerStatus,
+      updatePartnerName,
+      markNotificationsRead,
+      resetDemoData,
+    ]
+  );
+
   return (
-    <WishItContext.Provider
-      value={{
-        ...state,
-        activeUser,
-        partnerUser,
-        setActiveUser,
-        theme,
-        setTheme,
-        toggleTheme,
-        cloudMode,
-        firebaseReady,
-        authUser,
-        authLoading,
-        authError,
-        clearAuthError,
-        activeRoomId,
-        needsAuthGate,
-        needsPairing,
-        demoMode,
-        enterDemoMode,
-        exitDemoMode,
-        signInWithGoogle,
-        signOutUser,
-        createCoupleRoom,
-        joinCoupleRoom,
-        connectFirebaseConfig,
-        disconnectFirebaseConfig,
-        addWish,
-        claimWish,
-        grantWish,
-        deleteWish,
-        addStudyTask,
-        toggleStudyTask,
-        deleteStudyTask,
-        toggleTimer,
-        resetTimer,
-        completeTimerBonus,
-        sendMessage,
-        reactToMessage,
-        sendNudge,
-        updatePartnerStatus,
-        updatePartnerName,
-        markNotificationsRead,
-        resetDemoData,
-      }}
-    >
-      {children}
+    <WishItContext.Provider value={contextValue}>
+      <TimerTickContext.Provider value={liveRemainingSec}>
+        {children}
+      </TimerTickContext.Provider>
     </WishItContext.Provider>
   );
 }
@@ -1206,4 +1317,11 @@ export function useWishIt() {
     throw new Error("useWishIt must be used inside WishItProvider");
   }
   return ctx;
+}
+
+/**
+ * Subscribe ONLY to the 1-second timer countdown so other screens never re-render per second.
+ */
+export function useTimerTick() {
+  return useContext(TimerTickContext);
 }

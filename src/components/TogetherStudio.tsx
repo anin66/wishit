@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { CoStudyScene, MascotAvatar } from "./CartoonArt";
 import { soundEngine } from "@/lib/sound";
-import { useWishIt } from "@/lib/store";
+import { useTimerTick, useWishIt } from "@/lib/store";
 import type { PartnerId } from "@/types/wishit";
 
 const STATUS_PRESETS = [
@@ -59,6 +59,7 @@ export function TogetherStudio() {
 
   const me = partners[activeUser];
   const partner = partners[partnerUser];
+  const liveRemainingSec = useTimerTick();
 
   const [ambient, setAmbient] = useState<"off" | "rain" | "brown" | "cafe">(
     () => soundEngine.getAmbient()
@@ -80,7 +81,7 @@ export function TogetherStudio() {
   };
 
   const progress =
-    1 - Math.max(0, timer.remainingSec) / Math.max(1, timer.durationSec);
+    1 - Math.max(0, liveRemainingSec) / Math.max(1, timer.durationSec);
   const radius = 66;
   const circumference = 2 * Math.PI * radius;
 
@@ -111,8 +112,20 @@ export function TogetherStudio() {
         <div className="lg:col-span-7 space-y-5">
           {/* Synced Timer Dark Card */}
           <div className="rounded-[30px] bg-[#121318] text-white p-5 sticker-card-dark relative overflow-hidden">
-            <div className="absolute -top-16 -left-12 w-44 h-44 rounded-full bg-[#5CE1E6]/15 blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-16 -right-12 w-44 h-44 rounded-full bg-[#B97BFF]/20 blur-2xl pointer-events-none" />
+            <div
+              className="absolute -top-16 -left-12 w-44 h-44 rounded-full pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(92,225,230,0.16) 0%, rgba(92,225,230,0) 70%)",
+              }}
+            />
+            <div
+              className="absolute -bottom-16 -right-12 w-44 h-44 rounded-full pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(185,123,255,0.2) 0%, rgba(185,123,255,0) 70%)",
+              }}
+            />
 
             {/* Mode Switcher */}
             <div className="flex items-center justify-center gap-2 relative z-10">
@@ -168,7 +181,7 @@ export function TogetherStudio() {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="font-[family-name:var(--font-display)] text-4xl font-bold tabular-nums tracking-tight">
-                  {formatClock(timer.remainingSec)}
+                  {formatClock(liveRemainingSec)}
                 </span>
                 <span className="text-[11px] font-bold text-white/60 uppercase tracking-wider mt-0.5">
                   {timer.isRunning ? "Synced Live 🟢" : "Ready Together"}
