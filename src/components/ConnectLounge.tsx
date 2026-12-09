@@ -796,6 +796,7 @@ const MessageBubble = memo(function MessageBubble({
 const ChatComposer = memo(function ChatComposer({
   activeUser,
   partnerDisplayName,
+  isGlassDark,
   wishes,
   replyTo,
   pendingMedia,
@@ -809,6 +810,7 @@ const ChatComposer = memo(function ChatComposer({
 }: {
   activeUser: PartnerId;
   partnerDisplayName: string;
+  isGlassDark: boolean;
   wishes: WishItem[];
   replyTo: ChatReplyPreview | null;
   pendingMedia: {
@@ -953,16 +955,24 @@ const ChatComposer = memo(function ChatComposer({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       recStreamRef.current = stream;
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : MediaRecorder.isTypeSupported("audio/mp4")
-          ? "audio/mp4"
-          : "";
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : MediaRecorder.isTypeSupported("audio/mp4")
+            ? "audio/mp4"
+            : "";
       const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
+        ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 96000 })
+        : new MediaRecorder(stream, { audioBitsPerSecond: 96000 });
 
       recChunksRef.current = [];
       recorder.ondataavailable = (ev) => {
@@ -1032,7 +1042,13 @@ const ChatComposer = memo(function ChatComposer({
   };
 
   return (
-    <div className="shrink-0 bg-[var(--bg-canvas)] border-t border-[var(--border-ink)] pb-[env(safe-area-inset-bottom)]">
+    <div
+      className={`shrink-0 backdrop-blur-md pb-[env(safe-area-inset-bottom)] transition-colors ${
+        isGlassDark
+          ? "bg-black/30 text-white border-t border-white/15"
+          : "bg-[var(--bg-canvas)]/55 text-[var(--ink)] border-t border-[var(--border-ink)]"
+      }`}
+    >
       <input
         ref={photoInputRef}
         type="file"
@@ -1354,10 +1370,12 @@ const ChatComposer = memo(function ChatComposer({
             onClick={() =>
               setDrawerMode((m) => (m === "attach" ? "none" : "attach"))
             }
-            className={`w-10 h-10 rounded-full border border-[var(--border-ink)] flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-90 ${
+            className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-90 ${
               drawerMode === "attach"
-                ? "bg-[var(--accent-purple)] text-[#181920] rotate-45"
-                : "theme-surface-soft"
+                ? "bg-[var(--accent-purple)] text-[#181920] border-transparent rotate-45"
+                : isGlassDark
+                  ? "bg-white/15 text-white border-white/20 hover:bg-white/25"
+                  : "bg-[var(--surface)]/75 text-[var(--ink)] border-[var(--border-ink)]"
             }`}
             title="Attach Photo, Video, Document or Wish"
           >
@@ -1369,10 +1387,12 @@ const ChatComposer = memo(function ChatComposer({
             onClick={() =>
               setDrawerMode((m) => (m === "emojis" ? "none" : "emojis"))
             }
-            className={`w-10 h-10 rounded-full border border-[var(--border-ink)] flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform ${
+            className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform ${
               drawerMode === "emojis"
-                ? "bg-[var(--accent-lime)] text-[#181920]"
-                : "theme-surface-soft"
+                ? "bg-[var(--accent-lime)] text-[#181920] border-transparent"
+                : isGlassDark
+                  ? "bg-white/15 text-white border-white/20 hover:bg-white/25"
+                  : "bg-[var(--surface)]/75 text-[var(--ink)] border-[var(--border-ink)]"
             }`}
             title="Animated Emojis & Stickers"
           >
@@ -1401,7 +1421,11 @@ const ChatComposer = memo(function ChatComposer({
                 ? "Add a caption..."
                 : `Message ${partnerDisplayName}...`
             }
-            className="flex-1 min-w-0 max-h-28 px-4 py-2.5 rounded-[22px] theme-surface-soft border border-[var(--border-ink)] text-[14px] font-medium leading-snug resize-none focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
+            className={`flex-1 min-w-0 max-h-28 px-4 py-2.5 rounded-[22px] border text-[14px] font-medium leading-snug resize-none focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)] ${
+              isGlassDark
+                ? "bg-white/16 text-white placeholder:text-white/70 border-white/20"
+                : "bg-[var(--surface)]/75 text-[var(--ink)] border-[var(--border-ink)]"
+            }`}
           />
 
           {draft.trim() || pendingMedia ? (
@@ -1602,6 +1626,9 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
   const activeChatThemeObj =
     CHAT_THEMES.find((t) => t.id === chatTheme) || CHAT_THEMES[0];
 
+  const isGlassDark =
+    chatTheme === "custom" || chatTheme === "galaxy";
+
   const wallpaperStyle: React.CSSProperties =
     chatTheme === "custom" && chatWallpaperUrl
       ? {
@@ -1615,10 +1642,11 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
 
   return (
     <div
+      style={wallpaperStyle}
       className={
         desktopFullscreen
-          ? "fixed inset-0 z-[70] h-dvh w-screen bg-[var(--bg-canvas)] flex flex-col overflow-hidden"
-          : "h-[100dvh] lg:h-[calc(100dvh-104px)] lg:min-h-[520px] flex flex-col lg:rounded-[28px] lg:border lg:border-[var(--border-strong)] lg:shadow-lg overflow-hidden bg-[var(--surface)]"
+          ? "fixed inset-0 z-[70] h-dvh w-screen flex flex-col overflow-hidden"
+          : "h-[100dvh] lg:h-[calc(100dvh-104px)] lg:min-h-[520px] flex flex-col lg:rounded-[28px] lg:border lg:border-[var(--border-strong)] lg:shadow-lg overflow-hidden"
       }
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
@@ -1653,14 +1681,24 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
         }}
       />
 
-      {/* Slim Native-Feel Chat Top Bar */}
-      <div className="shrink-0 px-3 sm:px-4 py-2.5 bg-[var(--bg-canvas)] border-b border-[var(--border-ink)] flex items-center justify-between gap-2">
+      {/* Slim Translucent Frosted Chat Top Bar */}
+      <div
+        className={`shrink-0 px-3 sm:px-4 py-2.5 backdrop-blur-md flex items-center justify-between gap-2 transition-colors ${
+          isGlassDark
+            ? "bg-black/30 text-white border-b border-white/15"
+            : "bg-[var(--bg-canvas)]/55 text-[var(--ink)] border-b border-[var(--border-ink)]"
+        }`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           {onBack && !desktopFullscreen && (
             <button
               type="button"
               onClick={onBack}
-              className="lg:hidden w-9 h-9 rounded-full theme-surface-soft border border-[var(--border-ink)] flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
+              className={`lg:hidden w-9 h-9 rounded-full border flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform ${
+                isGlassDark
+                  ? "bg-white/15 text-white border-white/20"
+                  : "bg-[var(--surface)]/75 border-[var(--border-ink)]"
+              }`}
               aria-label="Back to dashboard"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -1695,7 +1733,7 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
                   {partnerDisplayName}
                 </h2>
                 {partner.nickname && partner.nickname !== partner.name && (
-                  <span className="text-[10px] font-bold theme-muted truncate hidden sm:inline">
+                  <span className="text-[10px] font-bold opacity-70 truncate hidden sm:inline">
                     ({partner.name})
                   </span>
                 )}
@@ -1703,7 +1741,7 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
                   {cloudMode === "firestore" ? "Live" : "Local"}
                 </span>
               </div>
-              <p className="text-[11px] theme-muted font-semibold truncate">
+              <p className="text-[11px] opacity-75 font-semibold truncate">
                 {isPartnerTypingActive
                   ? partnerTyping?.mode === "recording"
                     ? "🎙️ Recording voice..."
@@ -1718,16 +1756,24 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
           <button
             type="button"
             onClick={() => setCustomizeOpen(true)}
-            className="w-9 h-9 rounded-full theme-surface-soft border border-[var(--border-ink)] flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
+              isGlassDark
+                ? "bg-white/15 text-white border-white/20"
+                : "bg-[var(--surface)]/75 border-[var(--border-ink)]"
+            }`}
             aria-label="Chat theme & nicknames"
             title="Chat Theme & Nicknames"
           >
-            <Palette className="w-4 h-4 text-[#9D7BFF]" />
+            <Palette className="w-4 h-4 text-[var(--accent-purple)]" />
           </button>
           <button
             type="button"
             onClick={() => setCallPreview("voice")}
-            className="w-9 h-9 rounded-full theme-surface-soft border border-[var(--border-ink)] flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
+              isGlassDark
+                ? "bg-white/15 text-white border-white/20"
+                : "bg-[var(--surface)]/75 border-[var(--border-ink)]"
+            }`}
             aria-label="Voice call"
             title="Voice Call"
           >
@@ -1745,7 +1791,11 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
           <button
             type="button"
             onClick={() => setDesktopFullscreen((f) => !f)}
-            className="hidden lg:flex w-9 h-9 rounded-full theme-surface-soft border border-[var(--border-ink)] items-center justify-center cursor-pointer"
+            className={`hidden lg:flex w-9 h-9 rounded-full border items-center justify-center cursor-pointer ${
+              isGlassDark
+                ? "bg-white/15 text-white border-white/20"
+                : "bg-[var(--surface)]/75 border-[var(--border-ink)]"
+            }`}
             title={desktopFullscreen ? "Exit fullscreen" : "Expand fullscreen"}
             aria-label="Toggle fullscreen chat"
           >
@@ -1785,8 +1835,8 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
         )}
       </AnimatePresence>
 
-      {/* Full-Height Scrollable Message Canvas with Instagram-style Custom Background */}
-      <div className="relative flex-1 min-h-0" style={wallpaperStyle}>
+      {/* Full-Height Scrollable Message Canvas */}
+      <div className="relative flex-1 min-h-0">
         <div
           ref={scrollRef}
           onScroll={handleScroll}
@@ -1882,10 +1932,11 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
         </AnimatePresence>
       </div>
 
-      {/* Isolated Zero-Lag Composer */}
+      {/* Isolated Zero-Lag Translucent Composer */}
       <ChatComposer
         activeUser={activeUser}
         partnerDisplayName={partnerDisplayName}
+        isGlassDark={isGlassDark}
         wishes={wishes}
         replyTo={replyTo}
         pendingMedia={pendingMedia}
