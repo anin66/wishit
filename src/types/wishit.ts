@@ -85,6 +85,14 @@ export interface TypingIndicator {
   updatedAt: number;
 }
 
+export type ChatThemeId =
+  | "classic"
+  | "matcha"
+  | "lilac"
+  | "love-letters"
+  | "galaxy"
+  | "custom";
+
 export interface AppNotification {
   id: string;
   title: string;

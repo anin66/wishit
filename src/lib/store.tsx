@@ -37,6 +37,7 @@ import {
   stripUndefined,
 } from "./firebase";
 import { compressImageFile, uploadChatMedia } from "./media";
+import { isSoloAnimatedEmoji } from "@/components/TelegramEmojis";
 import {
   INITIAL_MESSAGES,
   INITIAL_NOTIFICATIONS,
@@ -52,6 +53,7 @@ import type {
   ChatMessage,
   ChatMessageType,
   ChatReplyPreview,
+  ChatThemeId,
   FirebaseClientConfig,
   FloatingNudge,
   PartnerId,
@@ -77,6 +79,8 @@ interface SharedRoomState {
   pairCode: string;
   memberUids?: string[];
   typing?: Partial<Record<PartnerId, TypingIndicator>>;
+  chatTheme?: ChatThemeId;
+  chatWallpaperUrl?: string;
   lastNudge: FloatingNudge | null;
   updatedAt: number;
 }
@@ -147,6 +151,8 @@ interface WishItContextValue extends SharedRoomState {
   sendNudge: (emoji: string, label: string) => void;
   updatePartnerStatus: (emoji: string, text: string) => void;
   updatePartnerName: (id: PartnerId, name: string, nickname: string) => void;
+  setChatTheme: (themeId: ChatThemeId, customUrl?: string) => void;
+  uploadChatWallpaper: (file: File) => Promise<boolean>;
   markNotificationsRead: () => void;
   resetDemoData: () => void;
 }
@@ -1185,16 +1191,19 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       }
     ): Promise<boolean> => {
       soundEngine.playPop(620);
+      const trimmed = text.trim();
+      const autoSticker =
+        (!opts?.type || opts.type === "text") && isSoloAnimatedEmoji(trimmed);
       const msg: ChatMessage = {
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         sender: activeUser,
         senderUid: authUser?.uid,
         text,
         createdAt: new Date().toISOString(),
-        type: opts?.type || "text",
+        type: autoSticker ? "sticker" : opts?.type || "text",
         wishId: opts?.wishId,
         voiceDurationSec: opts?.voiceDurationSec,
-        stickerText: opts?.stickerText,
+        stickerText: autoSticker ? trimmed : opts?.stickerText,
         replyTo: opts?.replyTo,
         seenBy: [authUser?.uid || activeUser],
       };
@@ -1502,6 +1511,43 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     [commitState]
   );
 
+  const setChatTheme = useCallback(
+    (themeId: ChatThemeId, customUrl?: string) => {
+      soundEngine.playPop(560);
+      commitState((prev) => ({
+        ...prev,
+        chatTheme: themeId,
+        chatWallpaperUrl:
+          themeId === "custom" ? customUrl ?? prev.chatWallpaperUrl : prev.chatWallpaperUrl,
+      }));
+    },
+    [commitState]
+  );
+
+  const uploadChatWallpaper = useCallback(
+    async (file: File): Promise<boolean> => {
+      try {
+        const compressed = await compressImageFile(file);
+        const uploaded = await uploadChatMedia({
+          roomId: activeRoomId || "local-room",
+          file: compressed,
+          fileName: file.name || "chat-wallpaper.jpg",
+          mimeType: "image/jpeg",
+          kind: "image",
+          isCloud: cloudMode === "firestore",
+        });
+        setChatTheme("custom", uploaded.url);
+        return true;
+      } catch (err) {
+        setAuthError(
+          err instanceof Error ? err.message : "Could not upload wallpaper."
+        );
+        return false;
+      }
+    },
+    [activeRoomId, cloudMode, setChatTheme]
+  );
+
   const markNotificationsRead = useCallback(() => {
     commitState((prev) => ({
       ...prev,
@@ -1572,6 +1618,8 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       sendNudge,
       updatePartnerStatus,
       updatePartnerName,
+      setChatTheme,
+      uploadChatWallpaper,
       markNotificationsRead,
       resetDemoData,
     }),
@@ -1624,6 +1672,8 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       sendNudge,
       updatePartnerStatus,
       updatePartnerName,
+      setChatTheme,
+      uploadChatWallpaper,
       markNotificationsRead,
       resetDemoData,
     ]

@@ -257,6 +257,38 @@ textarea {
   animation: tabFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Telegram-style GPU-only Animated Emoji Keyframes */
+@keyframes tgHeartBeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.18); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.14); }
+  70% { transform: scale(1); }
+}
+@keyframes tgBounce {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(3deg); }
+}
+@keyframes tgFlicker {
+  0%, 100% { transform: scaleY(1) scaleX(1) rotate(-2deg); }
+  33% { transform: scaleY(1.08) scaleX(0.95) rotate(2deg); }
+  66% { transform: scaleY(0.96) scaleX(1.04) rotate(-1deg); }
+}
+@keyframes tgWiggle {
+  0%, 100% { transform: rotate(-6deg) scale(1); }
+  50% { transform: rotate(6deg) scale(1.07); }
+}
+@keyframes tgPopOrbit {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0.7; }
+  50% { transform: translate3d(0, -5px, 0) scale(1.15); opacity: 1; }
+}
+
+.tg-heartbeat { animation: tgHeartBeat 1.5s ease-in-out infinite; will-change: transform; }
+.tg-bounce { animation: tgBounce 1.6s ease-in-out infinite; will-change: transform; }
+.tg-flicker { animation: tgFlicker 1.1s ease-in-out infinite; will-change: transform; }
+.tg-wiggle { animation: tgWiggle 1.4s ease-in-out infinite; will-change: transform; }
+.tg-orbit { animation: tgPopOrbit 1.8s ease-in-out infinite; will-change: transform, opacity; }
+
 /* Lite Performance Mode overrides */
 [data-perf="lite"] .sticker-card,
 [data-perf="lite"] .sticker-card-dark,
