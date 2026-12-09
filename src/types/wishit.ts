@@ -40,15 +40,49 @@ export interface StudyTask {
   createdAt: string;
 }
 
+export type ChatMessageType =
+  | "text"
+  | "image"
+  | "video"
+  | "audio"
+  | "document"
+  | "wish-share"
+  | "sticker"
+  | "nudge"
+  | "voice-mock";
+
+export interface ChatReplyPreview {
+  id: string;
+  sender: PartnerId;
+  preview: string;
+  type: ChatMessageType;
+}
+
 export interface ChatMessage {
   id: string;
   sender: PartnerId;
+  senderUid?: string;
   text: string;
   createdAt: string;
-  type: "text" | "wish-share" | "nudge" | "voice-mock";
+  type: ChatMessageType;
   wishId?: string;
-  reaction?: string;
+  mediaUrl?: string;
+  mediaName?: string;
+  mediaSize?: number;
+  mediaMime?: string;
   voiceDurationSec?: number;
+  stickerText?: string;
+  replyTo?: ChatReplyPreview;
+  reaction?: string;
+  reactions?: Record<string, string>;
+  seenBy?: string[];
+  unsent?: boolean;
+  uploadProgress?: number;
+}
+
+export interface TypingIndicator {
+  mode: "typing" | "recording" | null;
+  updatedAt: number;
 }
 
 export interface AppNotification {

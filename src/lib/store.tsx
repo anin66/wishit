@@ -17,9 +17,13 @@ import {
 } from "firebase/auth";
 import {
   arrayUnion,
+  collection,
   doc,
   getDoc,
+  limitToLast,
   onSnapshot,
+  orderBy,
+  query,
   setDoc,
   updateDoc,
 } from "firebase/firestore";
@@ -32,6 +36,7 @@ import {
   saveRuntimeFirebaseConfig,
   stripUndefined,
 } from "./firebase";
+import { compressImageFile, uploadChatMedia } from "./media";
 import {
   INITIAL_MESSAGES,
   INITIAL_NOTIFICATIONS,
@@ -45,12 +50,15 @@ import type {
   AppNotification,
   AuthUserInfo,
   ChatMessage,
+  ChatMessageType,
+  ChatReplyPreview,
   FirebaseClientConfig,
   FloatingNudge,
   PartnerId,
   PartnerProfile,
   StudyTask,
   StudyTimerState,
+  TypingIndicator,
   WishItem,
 } from "@/types/wishit";
 
@@ -68,6 +76,7 @@ interface SharedRoomState {
   streakDays: number;
   pairCode: string;
   memberUids?: string[];
+  typing?: Partial<Record<PartnerId, TypingIndicator>>;
   lastNudge: FloatingNudge | null;
   updatedAt: number;
 }
@@ -114,9 +123,27 @@ interface WishItContextValue extends SharedRoomState {
   completeTimerBonus: () => void;
   sendMessage: (
     text: string,
-    opts?: { type?: ChatMessage["type"]; wishId?: string; voiceDurationSec?: number }
+    opts?: {
+      type?: ChatMessageType;
+      wishId?: string;
+      voiceDurationSec?: number;
+      stickerText?: string;
+      replyTo?: ChatReplyPreview;
+    }
   ) => Promise<boolean>;
+  sendMediaMessage: (opts: {
+    file: Blob;
+    fileName: string;
+    mimeType: string;
+    kind: "image" | "video" | "audio" | "document";
+    caption?: string;
+    durationSec?: number;
+    replyTo?: ChatReplyPreview;
+  }) => Promise<boolean>;
   reactToMessage: (messageId: string, emoji: string) => void;
+  unsendMessage: (messageId: string) => void;
+  markMessagesSeen: () => void;
+  setTypingStatus: (mode: "typing" | "recording" | null) => void;
   sendNudge: (emoji: string, label: string) => void;
   updatePartnerStatus: (emoji: string, text: string) => void;
   updatePartnerName: (id: PartnerId, name: string, nickname: string) => void;
@@ -144,6 +171,7 @@ function buildDefaultState(pairCode = "MOCHI-2026"): SharedRoomState {
     streakDays: 7,
     pairCode,
     memberUids: [],
+    typing: {},
     lastNudge: null,
     updatedAt: 1795860600000,
   };
@@ -178,7 +206,11 @@ function scheduleStoragePersist(
 ) {
   const write = () => {
     try {
-      const serialized = JSON.stringify(data);
+      const cleanData: SharedRoomState = {
+        ...data,
+        messages: data.messages.filter((m) => m.uploadProgress === undefined).slice(-120),
+      };
+      const serialized = JSON.stringify(cleanData);
       const key = roomId ? `${STORAGE_KEY}_${roomId}` : STORAGE_KEY;
       localStorage.setItem(key, serialized);
       localStorage.setItem(STORAGE_KEY, serialized);
@@ -208,8 +240,24 @@ async function fireCelebrationConfetti(lite: boolean) {
       colors: ["#DCF878", "#CEB2FF", "#FFA1B8", "#9CECEB", "#181920"],
     });
   } catch {
-    // ignore confetti load failure on offline networks
+    // ignore
   }
+}
+
+function mergeMessages(
+  legacyMsgs: ChatMessage[],
+  subMsgs: ChatMessage[],
+  optimisticMsgs: ChatMessage[]
+): ChatMessage[] {
+  const map = new Map<string, ChatMessage>();
+  for (const m of legacyMsgs) map.set(m.id, m);
+  for (const m of subMsgs) map.set(m.id, m);
+  for (const m of optimisticMsgs) {
+    if (!map.has(m.id)) map.set(m.id, m);
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt)
+  );
 }
 
 const WishItContext = createContext<WishItContextValue | null>(null);
@@ -217,6 +265,8 @@ const TimerTickContext = createContext<number>(INITIAL_TIMER.remainingSec);
 
 export function WishItProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SharedRoomState>(() => buildDefaultState());
+  const [subMessages, setSubMessages] = useState<ChatMessage[]>([]);
+  const [optimisticMessages, setOptimisticMessages] = useState<ChatMessage[]>([]);
   const [liveRemainingSec, setLiveRemainingSec] = useState<number>(
     INITIAL_TIMER.remainingSec
   );
@@ -237,6 +287,10 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const channelRef = useRef<BroadcastChannel | null>(null);
   const latestStateRef = useRef(state);
   const liveRemainingRef = useRef(liveRemainingSec);
+  const lastTypingSentRef = useRef<{ mode: string | null; at: number }>({
+    mode: null,
+    at: 0,
+  });
 
   useEffect(() => {
     latestStateRef.current = state;
@@ -249,7 +303,6 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const isLitePerf =
     perfMode === "lite" || (perfMode === "auto" && detectedLowEnd);
 
-  // Apply theme & perf attributes to <html>
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-theme", theme);
@@ -260,7 +313,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme, isLitePerf]);
 
-  // 1. Hydrate localStorage & BroadcastChannel on client mount
+  // 1. Hydrate localStorage & BroadcastChannel
   useEffect(() => {
     const hydrateTimer = window.setTimeout(() => {
       try {
@@ -355,7 +408,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     };
   }, [activeRoomId]);
 
-  // 2. Listen to Firebase Auth state whenever Firebase is configured
+  // 2. Listen to Firebase Auth state
   useEffect(() => {
     if (!hydrated) return;
     const configured = isFirebaseConfigured();
@@ -388,6 +441,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       if (!fbUser) {
         setAuthUser(null);
         setActiveRoomId(null);
+        setSubMessages([]);
         setAuthLoading(false);
         return;
       }
@@ -436,14 +490,14 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, firebaseVersion]);
 
-  // 3. Subscribe to live Cloud Firestore room document when paired
+  // 3. Subscribe to live Cloud Firestore room + messages subcollection
   useEffect(() => {
     if (!firebaseReady || !authUser || !activeRoomId) return;
     const db = getFirebaseDb();
     if (!db) return;
 
     const roomRef = doc(db, "rooms", activeRoomId);
-    const unsub = onSnapshot(
+    const unsubRoom = onSnapshot(
       roomRef,
       (snap) => {
         if (snap.exists()) {
@@ -474,13 +528,41 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         );
       }
     );
-    return () => unsub();
+
+    const msgsQuery = query(
+      collection(db, "rooms", activeRoomId, "messages"),
+      orderBy("createdAt", "asc"),
+      limitToLast(150)
+    );
+    const unsubMsgs = onSnapshot(
+      msgsQuery,
+      (snap) => {
+        const list: ChatMessage[] = [];
+        snap.forEach((docSnap) => {
+          list.push(docSnap.data() as ChatMessage);
+        });
+        setSubMessages(list);
+      },
+      () => {
+        // If subcollection rules aren't updated yet, legacy room.messages still works cleanly!
+      }
+    );
+
+    return () => {
+      unsubRoom();
+      unsubMsgs();
+    };
   }, [firebaseReady, authUser, activeRoomId]);
 
   const cloudMode: "local-sync" | "firestore" =
     firebaseReady && authUser && activeRoomId ? "firestore" : "local-sync";
 
-  // 4. Persist & broadcast state changes cleanly (deferred localStorage write)
+  const combinedMessages = useMemo(
+    () => mergeMessages(state.messages, subMessages, optimisticMessages),
+    [state.messages, subMessages, optimisticMessages]
+  );
+
+  // 4. Persist & broadcast state changes
   const commitState = useCallback(
     (updater: (prev: SharedRoomState) => SharedRoomState) => {
       const next: SharedRoomState = {
@@ -508,7 +590,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     [activeRoomId, authUser]
   );
 
-  // 5. Isolated 1-second timer tick (NEVER re-renders WishItContext consumers!)
+  // 5. Isolated 1-second timer tick
   useEffect(() => {
     if (!hydrated || !state.timer.isRunning) return;
     const id = window.setInterval(() => {
@@ -555,7 +637,6 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(id);
   }, [hydrated, state.timer.isRunning, isLitePerf, commitState]);
 
-  // Theme & Perf actions
   const setTheme = useCallback((nextTheme: AppTheme) => {
     soundEngine.playPop(540);
     setThemeState(nextTheme);
@@ -580,7 +661,6 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Auth & Pairing Actions
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     const auth = getFirebaseAuth();
@@ -622,6 +702,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     }
     setAuthUser(null);
     setActiveRoomId(null);
+    setSubMessages([]);
     localStorage.removeItem(ROOM_CACHE_KEY);
   }, []);
 
@@ -789,6 +870,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     await clearRuntimeFirebaseConfig();
     setAuthUser(null);
     setActiveRoomId(null);
+    setSubMessages([]);
     setFirebaseReady(isFirebaseConfigured());
     setFirebaseVersion((v) => v + 1);
   }, []);
@@ -1039,26 +1121,44 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [isLitePerf, commitState]);
 
-  const sendMessage = useCallback(
-    async (
-      text: string,
-      opts?: {
-        type?: ChatMessage["type"];
-        wishId?: string;
-        voiceDurationSec?: number;
-      }
-    ): Promise<boolean> => {
-      soundEngine.playPop(620);
-      const cleanMessage = stripUndefined<ChatMessage>({
-        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        sender: activeUser,
-        text,
-        createdAt: new Date().toISOString(),
-        type: opts?.type || "text",
-        wishId: opts?.wishId,
-        voiceDurationSec: opts?.voiceDurationSec,
+  // Write a message cleanly to Firestore subcollection (with fallback to room array!)
+  const persistMessageRecord = useCallback(
+    async (msg: ChatMessage) => {
+      const cleanMessage = stripUndefined({
+        ...msg,
+        uploadProgress: undefined,
       });
 
+      const db = getFirebaseDb();
+      if (db && authUser && activeRoomId) {
+        try {
+          await setDoc(
+            doc(db, "rooms", activeRoomId, "messages", cleanMessage.id),
+            cleanMessage
+          );
+          setAuthError(null);
+          return true;
+        } catch {
+          // Fallback to room.messages array if subcollection rule isn't published yet
+          try {
+            await updateDoc(doc(db, "rooms", activeRoomId), {
+              messages: arrayUnion(cleanMessage),
+              updatedAt: Date.now(),
+            });
+            setAuthError(null);
+            return true;
+          } catch (err2) {
+            const msgErr =
+              err2 instanceof Error
+                ? err2.message
+                : "Failed to send message to Firestore";
+            setAuthError(msgErr);
+            return false;
+          }
+        }
+      }
+
+      // Local mode
       const next: SharedRoomState = {
         ...latestStateRef.current,
         messages: [...latestStateRef.current.messages, cleanMessage],
@@ -1068,55 +1168,271 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       setState(next);
       scheduleStoragePersist(activeRoomId, next);
       channelRef.current?.postMessage(next);
-
-      const db = getFirebaseDb();
-      if (db && authUser && activeRoomId) {
-        try {
-          await updateDoc(doc(db, "rooms", activeRoomId), {
-            messages: arrayUnion(cleanMessage),
-            updatedAt: Date.now(),
-          });
-          setAuthError(null);
-          return true;
-        } catch (err) {
-          try {
-            await setDoc(
-              doc(db, "rooms", activeRoomId),
-              stripUndefined(next),
-              { merge: true }
-            );
-            setAuthError(null);
-            return true;
-          } catch (err2) {
-            const msg =
-              err2 instanceof Error
-                ? err2.message
-                : err instanceof Error
-                  ? err.message
-                  : "Failed to send message to Firestore";
-            setAuthError(msg);
-            return false;
-          }
-        }
-      }
       return true;
     },
-    [activeUser, activeRoomId, authUser]
+    [activeRoomId, authUser]
+  );
+
+  const sendMessage = useCallback(
+    async (
+      text: string,
+      opts?: {
+        type?: ChatMessageType;
+        wishId?: string;
+        voiceDurationSec?: number;
+        stickerText?: string;
+        replyTo?: ChatReplyPreview;
+      }
+    ): Promise<boolean> => {
+      soundEngine.playPop(620);
+      const msg: ChatMessage = {
+        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: activeUser,
+        senderUid: authUser?.uid,
+        text,
+        createdAt: new Date().toISOString(),
+        type: opts?.type || "text",
+        wishId: opts?.wishId,
+        voiceDurationSec: opts?.voiceDurationSec,
+        stickerText: opts?.stickerText,
+        replyTo: opts?.replyTo,
+        seenBy: [authUser?.uid || activeUser],
+      };
+
+      setOptimisticMessages((prev) => [...prev, msg]);
+      const ok = await persistMessageRecord(msg);
+      if (ok && cloudMode === "firestore") {
+        // Once persisted to subcollection, optimistic copy can be removed cleanly
+        setTimeout(() => {
+          setOptimisticMessages((prev) => prev.filter((m) => m.id !== msg.id));
+        }, 600);
+      } else if (!cloudMode || cloudMode === "local-sync") {
+        setOptimisticMessages((prev) => prev.filter((m) => m.id !== msg.id));
+      }
+      return ok;
+    },
+    [activeUser, authUser?.uid, cloudMode, persistMessageRecord]
+  );
+
+  const sendMediaMessage = useCallback(
+    async (opts: {
+      file: Blob;
+      fileName: string;
+      mimeType: string;
+      kind: "image" | "video" | "audio" | "document";
+      caption?: string;
+      durationSec?: number;
+      replyTo?: ChatReplyPreview;
+    }): Promise<boolean> => {
+      soundEngine.playPop(660);
+      const id = `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const localPreviewUrl =
+        opts.kind === "image" || opts.kind === "video" || opts.kind === "audio"
+          ? URL.createObjectURL(opts.file)
+          : undefined;
+
+      const optimisticMsg: ChatMessage = {
+        id,
+        sender: activeUser,
+        senderUid: authUser?.uid,
+        text: opts.caption?.trim() || opts.fileName,
+        createdAt: new Date().toISOString(),
+        type: opts.kind,
+        mediaUrl: localPreviewUrl,
+        mediaName: opts.fileName,
+        mediaSize: opts.file.size,
+        mediaMime: opts.mimeType,
+        voiceDurationSec: opts.durationSec,
+        replyTo: opts.replyTo,
+        seenBy: [authUser?.uid || activeUser],
+        uploadProgress: 5,
+      };
+
+      setOptimisticMessages((prev) => [...prev, optimisticMsg]);
+
+      try {
+        const blobToUpload =
+          opts.kind === "image" && opts.file instanceof File
+            ? await compressImageFile(opts.file)
+            : opts.file;
+
+        const uploaded = await uploadChatMedia({
+          roomId: activeRoomId || "local-room",
+          file: blobToUpload,
+          fileName: opts.fileName,
+          mimeType: opts.mimeType,
+          isCloud: cloudMode === "firestore",
+          onProgress: (pct) => {
+            setOptimisticMessages((prev) =>
+              prev.map((m) =>
+                m.id === id ? { ...m, uploadProgress: Math.max(pct, 5) } : m
+              )
+            );
+          },
+        });
+
+        const finalMsg: ChatMessage = {
+          ...optimisticMsg,
+          mediaUrl: uploaded.url,
+          mediaSize: uploaded.size,
+          mediaMime: uploaded.mime,
+          uploadProgress: undefined,
+        };
+
+        const ok = await persistMessageRecord(finalMsg);
+        if (ok) {
+          setOptimisticMessages((prev) => prev.filter((m) => m.id !== id));
+        }
+        return ok;
+      } catch (err) {
+        setAuthError(
+          err instanceof Error ? err.message : "Could not upload media."
+        );
+        setOptimisticMessages((prev) => prev.filter((m) => m.id !== id));
+        return false;
+      }
+    },
+    [activeUser, activeRoomId, authUser?.uid, cloudMode, persistMessageRecord]
   );
 
   const reactToMessage = useCallback(
     (messageId: string, emoji: string) => {
       soundEngine.playPop(740);
+      const target = combinedMessages.find((m) => m.id === messageId);
+      if (!target) return;
+
+      const nextReactions = { ...(target.reactions || {}) };
+      if (nextReactions[activeUser] === emoji) {
+        delete nextReactions[activeUser];
+      } else {
+        nextReactions[activeUser] = emoji;
+      }
+      const singleFallback =
+        target.reaction === emoji && Object.keys(nextReactions).length === 0
+          ? undefined
+          : emoji;
+
+      const db = getFirebaseDb();
+      const inSub = subMessages.some((m) => m.id === messageId);
+      if (db && authUser && activeRoomId && inSub) {
+        void updateDoc(
+          doc(db, "rooms", activeRoomId, "messages", messageId),
+          stripUndefined({
+            reactions: nextReactions,
+            reaction: singleFallback ?? null,
+          })
+        ).catch(() => {
+          // ignore
+        });
+        return;
+      }
+
       commitState((prev) => ({
         ...prev,
         messages: prev.messages.map((m) =>
           m.id === messageId
-            ? { ...m, reaction: m.reaction === emoji ? undefined : emoji }
+            ? {
+                ...m,
+                reactions: nextReactions,
+                reaction: m.reaction === emoji ? undefined : emoji,
+              }
             : m
         ),
       }));
     },
-    [commitState]
+    [activeUser, activeRoomId, authUser, combinedMessages, subMessages, commitState]
+  );
+
+  const unsendMessage = useCallback(
+    (messageId: string) => {
+      soundEngine.playPop(340);
+      const db = getFirebaseDb();
+      const inSub = subMessages.some((m) => m.id === messageId);
+      if (db && authUser && activeRoomId && inSub) {
+        void updateDoc(
+          doc(db, "rooms", activeRoomId, "messages", messageId),
+          {
+            unsent: true,
+            text: "",
+            mediaUrl: null,
+            mediaName: null,
+          }
+        ).catch((err) => {
+          setAuthError(
+            err instanceof Error ? err.message : "Could not unsend message."
+          );
+        });
+        return;
+      }
+
+      commitState((prev) => ({
+        ...prev,
+        messages: prev.messages.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                unsent: true,
+                text: "",
+                mediaUrl: undefined,
+                mediaName: undefined,
+              }
+            : m
+        ),
+      }));
+    },
+    [activeRoomId, authUser, subMessages, commitState]
+  );
+
+  const markMessagesSeen = useCallback(() => {
+    const myKey = authUser?.uid || activeUser;
+    const db = getFirebaseDb();
+    if (db && authUser && activeRoomId) {
+      const unseen = subMessages.filter(
+        (m) => m.sender !== activeUser && !(m.seenBy || []).includes(myKey)
+      );
+      for (const m of unseen) {
+        void updateDoc(doc(db, "rooms", activeRoomId, "messages", m.id), {
+          seenBy: arrayUnion(myKey),
+        }).catch(() => {
+          // ignore
+        });
+      }
+    }
+  }, [activeUser, activeRoomId, authUser, subMessages]);
+
+  const setTypingStatus = useCallback(
+    (mode: "typing" | "recording" | null) => {
+      const now = Date.now();
+      if (
+        lastTypingSentRef.current.mode === mode &&
+        now - lastTypingSentRef.current.at < 1800
+      ) {
+        return;
+      }
+      lastTypingSentRef.current = { mode, at: now };
+
+      const db = getFirebaseDb();
+      if (db && authUser && activeRoomId) {
+        void updateDoc(doc(db, "rooms", activeRoomId), {
+          [`typing.${activeUser}`]: { mode, updatedAt: now },
+        }).catch(() => {
+          // ignore
+        });
+      } else {
+        const next: SharedRoomState = {
+          ...latestStateRef.current,
+          typing: {
+            ...(latestStateRef.current.typing || {}),
+            [activeUser]: { mode, updatedAt: now },
+          },
+          updatedAt: now,
+        };
+        latestStateRef.current = next;
+        setState(next);
+        channelRef.current?.postMessage(next);
+      }
+    },
+    [activeUser, activeRoomId, authUser]
   );
 
   const sendNudge = useCallback(
@@ -1208,6 +1524,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const contextValue = useMemo<WishItContextValue>(
     () => ({
       ...state,
+      messages: combinedMessages,
       activeUser,
       partnerUser,
       setActiveUser,
@@ -1246,7 +1563,11 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       resetTimer,
       completeTimerBonus,
       sendMessage,
+      sendMediaMessage,
       reactToMessage,
+      unsendMessage,
+      markMessagesSeen,
+      setTypingStatus,
       sendNudge,
       updatePartnerStatus,
       updatePartnerName,
@@ -1255,6 +1576,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       state,
+      combinedMessages,
       activeUser,
       partnerUser,
       setActiveUser,
@@ -1293,7 +1615,11 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       resetTimer,
       completeTimerBonus,
       sendMessage,
+      sendMediaMessage,
       reactToMessage,
+      unsendMessage,
+      markMessagesSeen,
+      setTypingStatus,
       sendNudge,
       updatePartnerStatus,
       updatePartnerName,
@@ -1319,9 +1645,6 @@ export function useWishIt() {
   return ctx;
 }
 
-/**
- * Subscribe ONLY to the 1-second timer countdown so other screens never re-render per second.
- */
 export function useTimerTick() {
   return useContext(TimerTickContext);
 }

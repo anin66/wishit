@@ -1,6 +1,7 @@
 import { deleteApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
+import { getStorage, type FirebaseStorage } from "firebase/storage";
 import type { FirebaseClientConfig } from "@/types/wishit";
 
 const RUNTIME_FIREBASE_KEY = "wishit_firebase_config_v1";
@@ -15,7 +16,9 @@ function getEnvConfig(): FirebaseClientConfig | null {
     apiKey,
     authDomain: authDomain || `${projectId}.firebaseapp.com`,
     projectId,
-    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim(),
+    storageBucket:
+      process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() ||
+      `${projectId}.firebasestorage.app`,
     messagingSenderId:
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim(),
     appId,
@@ -52,6 +55,7 @@ export function isEnvFirebaseConfigured(): boolean {
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Firestore | null = null;
 let cachedAuth: Auth | null = null;
+let cachedStorage: FirebaseStorage | null = null;
 
 export function getFirebaseApp(): FirebaseApp | null {
   const cfg = getActiveFirebaseConfig();
@@ -77,6 +81,14 @@ export function getFirebaseAuth(): Auth | null {
   return cachedAuth;
 }
 
+export function getFirebaseStorage(): FirebaseStorage | null {
+  const app = getFirebaseApp();
+  if (!app) return null;
+  if (cachedStorage) return cachedStorage;
+  cachedStorage = getStorage(app);
+  return cachedStorage;
+}
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
@@ -93,6 +105,7 @@ export async function saveRuntimeFirebaseConfig(cfg: FirebaseClientConfig) {
   cachedApp = null;
   cachedDb = null;
   cachedAuth = null;
+  cachedStorage = null;
 }
 
 export async function clearRuntimeFirebaseConfig() {
@@ -108,6 +121,7 @@ export async function clearRuntimeFirebaseConfig() {
   cachedApp = null;
   cachedDb = null;
   cachedAuth = null;
+  cachedStorage = null;
 }
 
 /**

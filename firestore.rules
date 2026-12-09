@@ -21,6 +21,12 @@ service cloud.firestore {
                         && request.resource.data.memberUids.size() <= 2
                       )
                     );
+
+      // Subcollection for WhatsApp/IG style messages, media, reactions & read receipts
+      match /messages/{messageId} {
+        allow read, create, update: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+      }
     }
   }
 }
