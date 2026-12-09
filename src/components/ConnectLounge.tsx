@@ -33,6 +33,7 @@ import {
   Play,
   Plus,
   Reply,
+  Search,
   Send,
   Smile,
   Trash2,
@@ -51,6 +52,11 @@ import {
   QUICK_REACTIONS,
   TelegramAnimatedEmoji,
 } from "./TelegramEmojis";
+import {
+  ANIMATED_EMOJI_ASSETS,
+  ANIMATED_EMOJI_CATEGORIES,
+  type AnimatedEmojiAsset,
+} from "@/lib/animatedEmojis";
 import { formatFileSize } from "@/lib/media";
 import { useWishIt } from "@/lib/store";
 import type {
@@ -475,8 +481,12 @@ const MessageBubble = memo(function MessageBubble({
       } rounded-r-[22px]`;
 
   const stickerSymbol = msg.stickerText || msg.text;
+  const isAnimatedWebpSticker =
+    msg.type === "sticker" && stickerSymbol.startsWith("/animated-emojis/");
   const isTelegramAnimated =
-    msg.type === "sticker" && isSoloAnimatedEmoji(stickerSymbol);
+    msg.type === "sticker" &&
+    !isAnimatedWebpSticker &&
+    isSoloAnimatedEmoji(stickerSymbol);
 
   const activeId = isMe ? msg.sender : msg.sender === "alex" ? "sam" : "alex";
   const replyTargetLabel = msg.replyTo
@@ -547,7 +557,18 @@ const MessageBubble = memo(function MessageBubble({
               isSelected ? "scale-110" : ""
             }`}
           >
-            {isTelegramAnimated ? (
+            {isAnimatedWebpSticker ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={stickerSymbol}
+                alt={msg.text || "Animated emoji"}
+                width={84}
+                height={84}
+                loading="lazy"
+                decoding="async"
+                className="w-20 h-20 object-contain select-none"
+              />
+            ) : isTelegramAnimated ? (
               <TelegramAnimatedEmoji emoji={stickerSymbol} size={78} />
             ) : (
               <span className="text-5xl sm:text-6xl inline-block tg-bounce">
@@ -856,7 +877,26 @@ const ChatComposer = memo(function ChatComposer({
   const [emojiTab, setEmojiTab] = useState<"animated" | "emojis" | "stickers">(
     "animated"
   );
+  const [animatedPack, setAnimatedPack] = useState<
+    AnimatedEmojiAsset["category"] | "Classics"
+  >("Love & Cute");
+  const [emojiSearch, setEmojiSearch] = useState("");
   const [isRecording, setIsRecording] = useState(false);
+
+  const filteredAnimatedAssets = useMemo(() => {
+    const q = emojiSearch.trim().toLowerCase();
+    if (q) {
+      return ANIMATED_EMOJI_ASSETS.filter(
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          item.id.toLowerCase().includes(q)
+      ).slice(0, 24);
+    }
+    if (animatedPack === "Classics") return [];
+    return ANIMATED_EMOJI_ASSETS.filter(
+      (item) => item.category === animatedPack
+    );
+  }, [animatedPack, emojiSearch]);
   const [recSeconds, setRecSeconds] = useState(0);
   const [recLevels, setRecLevels] = useState<number[]>([6, 12, 8, 16, 10, 14, 7]);
 
@@ -1154,27 +1194,121 @@ const ChatComposer = memo(function ChatComposer({
                 </div>
 
                 {emojiTab === "animated" && (
-                  <div className="grid grid-cols-5 gap-2 max-h-44 overflow-y-auto py-1">
-                    {ANIMATED_EMOJI_KEYS.map((em) => (
-                      <button
-                        type="button"
-                        key={em}
-                        onClick={() => {
-                          onSentScroll();
-                          void onSendMessage(em, {
-                            type: "sticker",
-                            stickerText: em,
-                            replyTo: replyTo || undefined,
-                          });
-                          onClearReply();
-                          setDrawerMode("none");
-                        }}
-                        className="p-2 rounded-2xl theme-surface border border-[var(--border-ink)] flex items-center justify-center hover:bg-[var(--tint-lime)] cursor-pointer active:scale-90 transition-transform"
-                        title="Send Telegram-style animated emoji"
-                      >
-                        <TelegramAnimatedEmoji emoji={em} size={42} />
-                      </button>
-                    ))}
+                  <div className="space-y-2">
+                    {/* Search + Category Pills (renders 1 category at a time for low-end mobile smoothness) */}
+                    <div className="flex items-center gap-1.5">
+                      <div className="relative flex-1 min-w-0">
+                        <Search className="w-3.5 h-3.5 theme-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={emojiSearch}
+                          onChange={(e) => setEmojiSearch(e.target.value)}
+                          placeholder="Search animated emojis..."
+                          className="w-full pl-8 pr-7 py-1.5 rounded-full theme-surface border border-[var(--border-ink)] text-[11px] font-semibold outline-none focus:ring-1 focus:ring-[var(--accent-purple)]"
+                        />
+                        {emojiSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setEmojiSearch("")}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 theme-muted hover:opacity-80 cursor-pointer"
+                            aria-label="Clear search"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {!emojiSearch.trim() && (
+                      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                        {ANIMATED_EMOJI_CATEGORIES.map((cat) => (
+                          <button
+                            type="button"
+                            key={cat}
+                            onClick={() => setAnimatedPack(cat)}
+                            className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold border border-[var(--border-ink)] cursor-pointer transition-colors ${
+                              animatedPack === cat
+                                ? "bg-[var(--accent-purple)] text-[#181920]"
+                                : "theme-surface theme-muted"
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setAnimatedPack("Classics")}
+                          className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold border border-[var(--border-ink)] cursor-pointer transition-colors ${
+                            animatedPack === "Classics"
+                              ? "bg-[var(--accent-purple)] text-[#181920]"
+                              : "theme-surface theme-muted"
+                          }`}
+                        >
+                          ✨ Classics
+                        </button>
+                      </div>
+                    )}
+
+                    {animatedPack === "Classics" && !emojiSearch.trim() ? (
+                      <div className="grid grid-cols-5 gap-2 max-h-44 overflow-y-auto py-1">
+                        {ANIMATED_EMOJI_KEYS.map((em) => (
+                          <button
+                            type="button"
+                            key={em}
+                            onClick={() => {
+                              onSentScroll();
+                              void onSendMessage(em, {
+                                type: "sticker",
+                                stickerText: em,
+                                replyTo: replyTo || undefined,
+                              });
+                              onClearReply();
+                              setDrawerMode("none");
+                            }}
+                            className="p-2 rounded-2xl theme-surface border border-[var(--border-ink)] flex items-center justify-center hover:bg-[var(--tint-lime)] cursor-pointer active:scale-90 transition-transform"
+                            title="Send animated emoji"
+                          >
+                            <TelegramAnimatedEmoji emoji={em} size={42} />
+                          </button>
+                        ))}
+                      </div>
+                    ) : filteredAnimatedAssets.length === 0 ? (
+                      <div className="py-6 text-center text-xs font-bold theme-muted">
+                        No animated emojis matched &ldquo;{emojiSearch}&rdquo;
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 max-h-44 overflow-y-auto py-1 pr-0.5">
+                        {filteredAnimatedAssets.map((asset) => (
+                          <button
+                            type="button"
+                            key={asset.id}
+                            onClick={() => {
+                              onSentScroll();
+                              void onSendMessage(asset.label, {
+                                type: "sticker",
+                                stickerText: asset.src,
+                                replyTo: replyTo || undefined,
+                              });
+                              onClearReply();
+                              setDrawerMode("none");
+                            }}
+                            className="p-1.5 rounded-2xl theme-surface border border-[var(--border-ink)] flex items-center justify-center hover:bg-[var(--tint-lime)] cursor-pointer active:scale-90 transition-transform"
+                            title={asset.label}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={asset.src}
+                              alt={asset.label}
+                              width={44}
+                              height={44}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-11 h-11 object-contain select-none"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1585,7 +1719,9 @@ export function ConnectLounge({ onBack }: { onBack?: () => void }) {
               : msg.type === "wish-share"
                 ? "🎁 Shared Wish"
                 : msg.type === "sticker"
-                  ? msg.stickerText || msg.text
+                  ? (msg.stickerText || msg.text).startsWith("/animated-emojis/")
+                    ? `✨ ${msg.text || "Animated Emoji"}`
+                    : msg.stickerText || msg.text
                   : msg.text.slice(0, 60);
     setReplyTo({
       id: msg.id,
