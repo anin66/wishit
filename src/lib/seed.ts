@@ -78,187 +78,37 @@ export const INITIAL_PARTNERS: Record<PartnerId, PartnerProfile> = {
   },
 };
 
-export const INITIAL_WISHES: WishItem[] = [
-  {
-    id: "w-1",
-    title: "Jellycat Cloud Plushie",
-    note: "For cozy study naps on the couch!! So squishy ☁️",
-    price: 38,
-    category: "cozy",
-    priority: "dream",
-    status: "open",
-    createdBy: "sam",
-    createdAt: "2026-11-26T10:00:00.000Z",
-    emoji: "☁️",
-    colorTag: "purple",
-    link: "https://jellycat.com",
-  },
-  {
-    id: "w-2",
-    title: "Mechanical Keycap Set",
-    note: "Pastel matcha caps so our desk setup looks unreal 🍵",
-    price: 64,
-    category: "tech",
-    priority: "really-want",
-    status: "open",
-    createdBy: "alex",
-    createdAt: "2026-11-26T14:20:00.000Z",
-    emoji: "⌨️",
-    colorTag: "lime",
-  },
-  {
-    id: "w-3",
-    title: "Polaroid Now+ Film Pack",
-    note: "Let’s capture every weekend coffee run & date night!",
-    price: 129,
-    category: "date",
-    priority: "dream",
-    status: "claimed",
-    createdBy: "sam",
-    claimedBy: "alex",
-    createdAt: "2026-11-25T18:00:00.000Z",
-    emoji: "📸",
-    colorTag: "pink",
-  },
-  {
-    id: "w-4",
-    title: "Strawberry Matcha & Mochi Box",
-    note: "Emergency late-night study fuel pls 🍓",
-    price: 22,
-    category: "food",
-    priority: "cute-extra",
-    status: "open",
-    createdBy: "sam",
-    createdAt: "2026-11-27T09:15:00.000Z",
-    emoji: "🍓",
-    colorTag: "lime",
-  },
-  {
-    id: "w-5",
-    title: "Oversized Cloud Hoodie",
-    note: "In lavender so I can steal yours too hehe 💜",
-    price: 75,
-    category: "fashion",
-    priority: "really-want",
-    status: "granted",
-    createdBy: "alex",
-    grantedBy: "sam",
-    grantedAt: "2026-11-24T20:10:00.000Z",
-    createdAt: "2026-11-20T12:00:00.000Z",
-    emoji: "🧥",
-    colorTag: "purple",
-  },
-  {
-    id: "w-6",
-    title: "Mini Ceramic Espresso Cups",
-    note: "Two tiny handmade cups for morning focus sprints ☕",
-    price: 45,
-    category: "cozy",
-    priority: "really-want",
-    status: "granted",
-    createdBy: "sam",
-    grantedBy: "alex",
-    grantedAt: "2026-11-22T15:30:00.000Z",
-    createdAt: "2026-11-18T11:00:00.000Z",
-    emoji: "☕",
-    colorTag: "cyan",
-  },
-];
+export const LEGACY_DUMMY_WISH_IDS = new Set([
+  "w-1",
+  "w-2",
+  "w-3",
+  "w-4",
+  "w-5",
+  "w-6",
+]);
 
-export const INITIAL_STUDY_TASKS: StudyTask[] = [
-  {
-    id: "st-1",
-    title: "Finish system design notes together",
-    completed: false,
-    owner: "both",
-    tag: "Study",
-    createdAt: "2026-11-28T09:00:00.000Z",
-  },
-  {
-    id: "st-2",
-    title: "Clear 25m deep-work sprint without phone",
-    completed: true,
-    owner: "alex",
-    tag: "Focus",
-    createdAt: "2026-11-28T09:15:00.000Z",
-  },
-  {
-    id: "st-3",
-    title: "Draft weekend date itinerary",
-    completed: false,
-    owner: "sam",
-    tag: "Life",
-    createdAt: "2026-11-28T09:30:00.000Z",
-  },
-];
+// Dummy wishes that were open/claimed in the legacy seed (granting them added +25 coins each).
+export const LEGACY_DUMMY_UNGRANTED_WISH_IDS = new Set([
+  "w-1",
+  "w-2",
+  "w-3",
+  "w-4",
+]);
 
-export const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: "m-1",
-    sender: "sam",
-    text: "Babe!! Ready for a 25m co-study sprint? I put rain sounds on 🌧️",
-    createdAt: "2026-11-28T14:20:00.000Z",
-    type: "text",
-    reaction: "💛",
-  },
-  {
-    id: "m-2",
-    sender: "alex",
-    text: "Yesss locked in!! Also look what I peeked on your wishlist 👀",
-    createdAt: "2026-11-28T14:22:00.000Z",
-    type: "text",
-  },
-  {
-    id: "m-3",
-    sender: "alex",
-    text: "Shared a wish from your board",
-    createdAt: "2026-11-28T14:22:30.000Z",
-    type: "wish-share",
-    wishId: "w-1",
-    reaction: "🥹",
-  },
-  {
-    id: "m-4",
-    sender: "sam",
-    text: "Voice note — 'You got this!! Coffee after this Pomodoro ☕✨'",
-    createdAt: "2026-11-28T14:25:00.000Z",
-    type: "voice-mock",
-    voiceDurationSec: 8,
-  },
-];
+export const LEGACY_DUMMY_STUDY_TASK_IDS = new Set(["st-1", "st-2", "st-3"]);
+export const LEGACY_DUMMY_MESSAGE_IDS = new Set(["m-1", "m-2", "m-3", "m-4"]);
+export const LEGACY_DUMMY_NOTIFICATION_IDS = new Set(["n-1", "n-2", "n-3"]);
+export const LEGACY_SEED_COINS = 145;
+export const LEGACY_SEED_SESSIONS = 6;
+export const LEGACY_SEED_STREAK = 7;
 
-export const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: "n-1",
-    title: "Polaroid Film Claimed! 📸",
-    body: "Alex secretly reserved a wish on your board!",
-    emoji: "🎁",
-    createdAt: "2026-11-28T13:45:00.000Z",
-    read: false,
-    targetUser: "sam",
-    kind: "wish",
-  },
-  {
-    id: "n-2",
-    title: "Co-Study Streak: 7 Days! 🔥",
-    body: "You & Sam earned +25 Love Coins from focus sessions.",
-    emoji: "⚡",
-    createdAt: "2026-11-28T11:00:00.000Z",
-    read: false,
-    targetUser: "all",
-    kind: "study",
-  },
-  {
-    id: "n-3",
-    title: "Wish Granted: Oversized Hoodie 💜",
-    body: "Sam bought your wish! Tap to send a hug.",
-    emoji: "🎉",
-    createdAt: "2026-11-27T20:10:00.000Z",
-    read: true,
-    targetUser: "alex",
-    kind: "granted",
-  },
-];
+export const INITIAL_WISHES: WishItem[] = [];
+
+export const INITIAL_STUDY_TASKS: StudyTask[] = [];
+
+export const INITIAL_MESSAGES: ChatMessage[] = [];
+
+export const INITIAL_NOTIFICATIONS: AppNotification[] = [];
 
 export const INITIAL_TIMER: StudyTimerState = {
   mode: "focus",
@@ -266,6 +116,6 @@ export const INITIAL_TIMER: StudyTimerState = {
   remainingSec: 25 * 60,
   isRunning: false,
   updatedAt: 1795860600000,
-  sessionsCompleted: 6,
-  loveCoins: 145,
+  sessionsCompleted: 0,
+  loveCoins: 0,
 };

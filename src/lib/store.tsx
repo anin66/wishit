@@ -45,6 +45,14 @@ import {
   INITIAL_STUDY_TASKS,
   INITIAL_TIMER,
   INITIAL_WISHES,
+  LEGACY_DUMMY_MESSAGE_IDS,
+  LEGACY_DUMMY_NOTIFICATION_IDS,
+  LEGACY_DUMMY_STUDY_TASK_IDS,
+  LEGACY_DUMMY_UNGRANTED_WISH_IDS,
+  LEGACY_DUMMY_WISH_IDS,
+  LEGACY_SEED_COINS,
+  LEGACY_SEED_SESSIONS,
+  LEGACY_SEED_STREAK,
 } from "./seed";
 import { soundEngine } from "./sound";
 import type {
@@ -82,6 +90,7 @@ interface SharedRoomState {
   chatTheme?: ChatThemeId;
   chatWallpaperUrl?: string;
   lastNudge: FloatingNudge | null;
+  seedCleanedV1?: boolean;
   updatedAt: number;
 }
 
@@ -174,12 +183,90 @@ function buildDefaultState(pairCode = "MOCHI-2026"): SharedRoomState {
     notifications: INITIAL_NOTIFICATIONS,
     timer: INITIAL_TIMER,
     monthlyBudget: 400,
-    streakDays: 7,
+    streakDays: 0,
     pairCode,
     memberUids: [],
     typing: {},
     lastNudge: null,
+    seedCleanedV1: true,
     updatedAt: 1795860600000,
+  };
+}
+
+/**
+ * Strips legacy seeded dummy wishes, granted wishes, coins, sessions, tasks,
+ * messages, and notifications from previously created rooms once.
+ */
+function stripLegacyDummyData(room: SharedRoomState): {
+  cleaned: SharedRoomState;
+  changed: boolean;
+} {
+  if (room.seedCleanedV1) {
+    return { cleaned: room, changed: false };
+  }
+
+  const wishes = Array.isArray(room.wishes) ? room.wishes : [];
+  const studyTasks = Array.isArray(room.studyTasks) ? room.studyTasks : [];
+  const messages = Array.isArray(room.messages) ? room.messages : [];
+  const notifications = Array.isArray(room.notifications) ? room.notifications : [];
+  const timer = room.timer || INITIAL_TIMER;
+
+  const hasDummyWishes = wishes.some((w) => LEGACY_DUMMY_WISH_IDS.has(w.id));
+  const hasDummyTasks = studyTasks.some((t) => LEGACY_DUMMY_STUDY_TASK_IDS.has(t.id));
+  const hasDummyMsgs = messages.some((m) => LEGACY_DUMMY_MESSAGE_IDS.has(m.id));
+  const hasDummyNotifs = notifications.some((n) =>
+    LEGACY_DUMMY_NOTIFICATION_IDS.has(n.id)
+  );
+  const hasSeedTimer =
+    timer.loveCoins >= LEGACY_SEED_COINS &&
+    timer.sessionsCompleted >= LEGACY_SEED_SESSIONS;
+
+  if (
+    !hasDummyWishes &&
+    !hasDummyTasks &&
+    !hasDummyMsgs &&
+    !hasDummyNotifs &&
+    !hasSeedTimer
+  ) {
+    return { cleaned: room, changed: false };
+  }
+
+  const newlyGrantedDummyCount = wishes.filter(
+    (w) => LEGACY_DUMMY_UNGRANTED_WISH_IDS.has(w.id) && w.status === "granted"
+  ).length;
+
+  const coinDeduction = LEGACY_SEED_COINS + newlyGrantedDummyCount * 25;
+  const nextCoins = Math.max(0, (timer.loveCoins ?? 0) - coinDeduction);
+  const nextSessions =
+    (timer.sessionsCompleted ?? 0) >= LEGACY_SEED_SESSIONS
+      ? timer.sessionsCompleted - LEGACY_SEED_SESSIONS
+      : timer.sessionsCompleted ?? 0;
+  const nextStreak =
+    (room.streakDays ?? 0) >= LEGACY_SEED_STREAK
+      ? room.streakDays - LEGACY_SEED_STREAK
+      : room.streakDays ?? 0;
+
+  return {
+    changed: true,
+    cleaned: {
+      ...room,
+      wishes: wishes.filter((w) => !LEGACY_DUMMY_WISH_IDS.has(w.id)),
+      studyTasks: studyTasks.filter(
+        (t) => !LEGACY_DUMMY_STUDY_TASK_IDS.has(t.id)
+      ),
+      messages: messages.filter((m) => !LEGACY_DUMMY_MESSAGE_IDS.has(m.id)),
+      notifications: notifications.filter(
+        (n) => !LEGACY_DUMMY_NOTIFICATION_IDS.has(n.id)
+      ),
+      timer: {
+        ...timer,
+        loveCoins: nextCoins,
+        sessionsCompleted: nextSessions,
+      },
+      streakDays: nextStreak,
+      seedCleanedV1: true,
+      updatedAt: Date.now(),
+    },
   };
 }
 
@@ -356,11 +443,15 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const parsed = JSON.parse(raw) as SharedRoomState;
           if (parsed && Array.isArray(parsed.wishes)) {
-            setState(parsed);
-            latestStateRef.current = parsed;
-            if (typeof parsed.timer?.remainingSec === "number") {
-              setLiveRemainingSec(parsed.timer.remainingSec);
-              liveRemainingRef.current = parsed.timer.remainingSec;
+            const { cleaned, changed } = stripLegacyDummyData(parsed);
+            setState(cleaned);
+            latestStateRef.current = cleaned;
+            if (changed) {
+              scheduleStoragePersist(cachedRoom || null, cleaned);
+            }
+            if (typeof cleaned.timer?.remainingSec === "number") {
+              setLiveRemainingSec(cleaned.timer.remainingSec);
+              liveRemainingRef.current = cleaned.timer.remainingSec;
             }
           }
         }
@@ -509,22 +600,30 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
         if (snap.exists()) {
           const data = snap.data() as SharedRoomState;
           if (data && Array.isArray(data.wishes)) {
-            latestStateRef.current = data;
-            setState(data);
-            if (typeof data.timer?.remainingSec === "number") {
-              setLiveRemainingSec(data.timer.remainingSec);
-              liveRemainingRef.current = data.timer.remainingSec;
+            const { cleaned, changed } = stripLegacyDummyData(data);
+            latestStateRef.current = cleaned;
+            setState(cleaned);
+            if (typeof cleaned.timer?.remainingSec === "number") {
+              setLiveRemainingSec(cleaned.timer.remainingSec);
+              liveRemainingRef.current = cleaned.timer.remainingSec;
             }
 
-            if (data.partners?.alex?.uid === authUser.uid) {
+            if (cleaned.partners?.alex?.uid === authUser.uid) {
               setActiveUserState("alex");
               localStorage.setItem(USER_KEY, "alex");
-            } else if (data.partners?.sam?.uid === authUser.uid) {
+            } else if (cleaned.partners?.sam?.uid === authUser.uid) {
               setActiveUserState("sam");
               localStorage.setItem(USER_KEY, "sam");
             }
 
-            scheduleStoragePersist(activeRoomId, data);
+            scheduleStoragePersist(activeRoomId, cleaned);
+            if (changed) {
+              void setDoc(roomRef, stripUndefined(cleaned), {
+                merge: true,
+              }).catch(() => {
+                // ignore if write is rejected; cleaned state is still active locally
+              });
+            }
           }
         }
       },
@@ -795,7 +894,9 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           setAuthError(`Room "${code}" not found. Double-check the code!`);
           return false;
         }
-        const roomData = snap.data() as SharedRoomState;
+        const { cleaned: roomData } = stripLegacyDummyData(
+          snap.data() as SharedRoomState
+        );
         const firstName = authUser.displayName.split(" ")[0] || "Sam";
 
         let slot: PartnerId = "sam";
@@ -1559,7 +1660,14 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     const fresh = buildDefaultState(activeRoomId || "MOCHI-2026");
     liveRemainingRef.current = fresh.timer.remainingSec;
     setLiveRemainingSec(fresh.timer.remainingSec);
-    commitState(() => fresh);
+    commitState((prev) => ({
+      ...fresh,
+      partners: prev.partners,
+      memberUids: prev.memberUids,
+      pairCode: prev.pairCode || fresh.pairCode,
+      chatTheme: prev.chatTheme,
+      chatWallpaperUrl: prev.chatWallpaperUrl,
+    }));
   }, [commitState, activeRoomId]);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);

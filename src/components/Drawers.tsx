@@ -75,31 +75,41 @@ export function NotificationsDrawer({
             </button>
 
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {notifications.map((n) => (
-                <div
-                  key={n.id}
-                  className={`p-3.5 rounded-2xl border border-[var(--border-ink)] theme-surface ${
-                    n.read ? "opacity-75" : "shadow-sm"
-                  }`}
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-9 h-9 rounded-xl bg-[var(--tint-purple)] flex items-center justify-center text-lg shrink-0">
-                      {n.emoji}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-extrabold text-xs">{n.title}</h4>
-                        {!n.read && (
-                          <span className="w-2 h-2 rounded-full bg-[#FF6B8B] shrink-0" />
-                        )}
+              {notifications.length === 0 ? (
+                <div className="p-6 rounded-2xl border border-[var(--border-ink)] theme-surface text-center">
+                  <div className="text-2xl mb-1">🔔</div>
+                  <div className="text-xs font-extrabold">No alerts yet ✨</div>
+                  <p className="text-[11px] theme-muted font-medium mt-1">
+                    New wishes, gifts, and nudges will show up here.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`p-3.5 rounded-2xl border border-[var(--border-ink)] theme-surface ${
+                      n.read ? "opacity-75" : "shadow-sm"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-9 h-9 rounded-xl bg-[var(--tint-purple)] flex items-center justify-center text-lg shrink-0">
+                        {n.emoji}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="font-extrabold text-xs">{n.title}</h4>
+                          {!n.read && (
+                            <span className="w-2 h-2 rounded-full bg-[#FF6B8B] shrink-0" />
+                          )}
+                        </div>
+                        <p className="text-xs theme-muted font-medium mt-0.5">
+                          {n.body}
+                        </p>
                       </div>
-                      <p className="text-xs theme-muted font-medium mt-0.5">
-                        {n.body}
-                      </p>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </motion.div>
         </motion.div>
@@ -452,7 +462,7 @@ export function SpaceSettingsDrawer({
                 className="py-2.5 px-3 rounded-2xl theme-surface text-xs font-extrabold sticker-btn flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                Reset Demo
+                Reset Space
               </button>
             </div>
           </motion.div>

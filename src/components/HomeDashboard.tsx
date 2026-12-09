@@ -49,6 +49,9 @@ export function HomeDashboard({
   const partnerOpenWishes = wishes.filter(
     (w) => w.createdBy === partnerUser && w.status !== "granted"
   );
+  const partnerGrantedCount = wishes.filter(
+    (w) => w.createdBy === partnerUser && w.status === "granted"
+  ).length;
   const myGrantedCount = wishes.filter((w) => w.status === "granted").length;
   const totalWishValue = wishes
     .filter((w) => w.status !== "granted")
@@ -257,7 +260,9 @@ export function HomeDashboard({
               <div className="rounded-3xl theme-surface p-6 text-center sticker-card">
                 <GiftBoxSticker className="w-16 h-16 mx-auto mb-2" />
                 <p className="font-bold text-sm">
-                  You granted every single wish! 🎉
+                  {partnerGrantedCount > 0
+                    ? "You granted every single wish! 🎉"
+                    : `No wishes from ${partner.name} yet ✨`}
                 </p>
                 <p className="text-xs theme-muted mt-1">
                   Waiting for {partner.name}’s next wish.
