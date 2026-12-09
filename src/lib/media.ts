@@ -61,14 +61,17 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 function uploadToCloudinary({
   file,
   fileName,
+  kind,
   onProgress,
 }: {
   file: Blob;
   fileName: string;
+  kind: "image" | "video" | "audio" | "document";
   onProgress?: (pct: number) => void;
 }): Promise<{ url: string; size: number }> {
   return new Promise((resolve, reject) => {
-    const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+    const resourceType = kind === "document" ? "raw" : "auto";
+    const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
     const formData = new FormData();
     formData.append("file", file, fileName);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -121,6 +124,7 @@ export async function uploadChatMedia({
   file,
   fileName,
   mimeType,
+  kind,
   isCloud,
   onProgress,
 }: {
@@ -128,6 +132,7 @@ export async function uploadChatMedia({
   file: Blob;
   fileName: string;
   mimeType: string;
+  kind: "image" | "video" | "audio" | "document";
   isCloud: boolean;
   onProgress?: (pct: number) => void;
 }): Promise<{ url: string; size: number; mime: string }> {
@@ -144,7 +149,7 @@ export async function uploadChatMedia({
     return { url: objectUrl, size: file.size, mime: mimeType };
   }
 
-  const res = await uploadToCloudinary({ file, fileName, onProgress });
+  const res = await uploadToCloudinary({ file, fileName, kind, onProgress });
   return {
     url: res.url,
     size: res.size,

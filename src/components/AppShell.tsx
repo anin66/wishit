@@ -139,8 +139,6 @@ export function AppShell() {
         if (window.self !== window.top) {
           setIsEmbedded(true);
           setShowIntro(false);
-        } else if (sessionStorage.getItem("wishit_intro_seen") === "1") {
-          setShowIntro(false);
         }
       } catch {
         // ignore cross-origin check
@@ -151,11 +149,6 @@ export function AppShell() {
 
   const handleIntroDone = () => {
     setShowIntro(false);
-    try {
-      sessionStorage.setItem("wishit_intro_seen", "1");
-    } catch {
-      // ignore
-    }
   };
 
   useEffect(() => {
@@ -405,32 +398,24 @@ export function AppShell() {
                 </aside>
 
                 <main className="flex-1 min-w-0">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeTab}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      {activeTab === "home" && (
-                        <HomeDashboard
-                          onNavigate={setActiveTab}
-                          onOpenAddWish={() => setAddWishOpen(true)}
-                        />
-                      )}
-                      {activeTab === "wishes" && (
-                        <WishlistBoard
-                          onOpenAddWish={() => setAddWishOpen(true)}
-                          onSharedToChat={() => setActiveTab("connect")}
-                        />
-                      )}
-                      {activeTab === "together" && <TogetherStudio />}
-                      {activeTab === "connect" && (
-                        <ConnectLounge onBack={() => setActiveTab("home")} />
-                      )}
-                    </motion.div>
-                  </AnimatePresence>
+                  <div key={activeTab} className="animate-tab-in">
+                    {activeTab === "home" && (
+                      <HomeDashboard
+                        onNavigate={setActiveTab}
+                        onOpenAddWish={() => setAddWishOpen(true)}
+                      />
+                    )}
+                    {activeTab === "wishes" && (
+                      <WishlistBoard
+                        onOpenAddWish={() => setAddWishOpen(true)}
+                        onSharedToChat={() => setActiveTab("connect")}
+                      />
+                    )}
+                    {activeTab === "together" && <TogetherStudio />}
+                    {activeTab === "connect" && (
+                      <ConnectLounge onBack={() => setActiveTab("home")} />
+                    )}
+                  </div>
                 </main>
               </div>
 

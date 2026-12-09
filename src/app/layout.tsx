@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   title: "WishIt — Couples Wishlist & Together Studio",
   description:
     "Make wishes together, surprise your partner, and study/work side-by-side in a playful cartoonic couples space.",
-  manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -23,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="antialiased">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -37,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full font-sans bg-sticker-grid selection:bg-[#DCF878] selection:text-[#181920]">
+      <body className="min-h-dvh font-sans bg-sticker-grid selection:bg-[#DCF878] selection:text-[#181920]">
         {children}
       </body>
     </html>

@@ -215,7 +215,39 @@ const MessageBubble = memo(function MessageBubble({
   onJumpToReply: (id: string) => void;
 }) {
   const [heartPop, setHeartPop] = useState(false);
+  const [downloadingDoc, setDownloadingDoc] = useState(false);
   const lastTapRef = useRef(0);
+
+  const handleDownloadDocument = async (
+    e: React.MouseEvent,
+    url?: string,
+    fileName?: string
+  ) => {
+    e.stopPropagation();
+    if (!url || downloadingDoc) return;
+    setDownloadingDoc(true);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = fileName || "wishit-document";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+    } catch {
+      // Fallback: force attachment URL on Cloudinary or open in new tab
+      const fallbackUrl = url.includes("/upload/")
+        ? url.replace("/upload/", "/upload/fl_attachment/")
+        : url;
+      window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloadingDoc(false);
+    }
+  };
 
   const handleBubbleTap = () => {
     if (msg.unsent) return;
@@ -248,15 +280,14 @@ const MessageBubble = memo(function MessageBubble({
       } rounded-r-[22px]`;
 
   return (
-    <motion.div
+    <div
       id={`msg-${msg.id}`}
-      initial={animateEnter ? { opacity: 0, y: 10, scale: 0.97 } : false}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.2, ease: SMOOTH_EASE }}
       style={{ contain: "layout style" }}
       className={`cv-auto flex items-end gap-2 ${
-        isMe ? "justify-end" : "justify-start"
-      } ${isClusterBottom ? "mb-2" : "mb-0.5"}`}
+        animateEnter ? "animate-msg-in" : ""
+      } ${isMe ? "justify-end" : "justify-start"} ${
+        isClusterBottom ? "mb-2" : "mb-0.5"
+      }`}
     >
       {!isMe && (
         <div className="w-7 shrink-0 flex justify-center">
@@ -277,7 +308,7 @@ const MessageBubble = memo(function MessageBubble({
       )}
 
       <div
-        className={`max-w-[82%] sm:max-w-[64%] relative flex flex-col ${
+        className={`max-w-[82%] sm:max-w-[64%] min-w-0 relative flex flex-col ${
           isMe ? "items-end" : "items-start"
         }`}
       >
@@ -293,7 +324,7 @@ const MessageBubble = memo(function MessageBubble({
         ) : (
           <div
             onClick={handleBubbleTap}
-            className={`relative px-3.5 py-2.5 cursor-pointer select-text transition-transform active:scale-[0.985] ${radiusClass} ${
+            className={`relative max-w-full min-w-0 overflow-hidden px-3.5 py-2.5 cursor-pointer select-text transition-transform active:scale-[0.985] ${radiusClass} ${
               isSelected ? "ring-2 ring-[var(--accent-purple)] ring-offset-1" : ""
             } ${
               msg.unsent
@@ -416,29 +447,30 @@ const MessageBubble = memo(function MessageBubble({
                 )}
               </div>
             ) : msg.type === "document" ? (
-              <a
-                href={msg.mediaUrl || "#"}
-                target="_blank"
-                rel="noreferrer"
-                download={msg.mediaName}
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-3 p-2 rounded-2xl bg-[var(--surface)] text-[var(--ink)] border border-[var(--border-ink)] min-w-[205px]"
+              <button
+                type="button"
+                onClick={(e) =>
+                  void handleDownloadDocument(e, msg.mediaUrl, msg.mediaName || msg.text)
+                }
+                className="flex items-center gap-2.5 p-2 rounded-2xl bg-[var(--surface)] text-[var(--ink)] border border-[var(--border-ink)] w-full max-w-[235px] sm:max-w-[285px] min-w-0 overflow-hidden text-left cursor-pointer active:scale-98 transition-transform"
               >
-                <span className="w-10 h-10 rounded-xl bg-[var(--accent-purple)] text-[#181920] flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5" />
+                <span className="w-9 h-9 rounded-xl bg-[var(--accent-purple)] text-[#181920] flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 overflow-hidden">
                   <div className="text-xs font-extrabold truncate">
                     {msg.mediaName || msg.text}
                   </div>
-                  <div className="text-[10px] font-bold opacity-65">
+                  <div className="text-[10px] font-bold opacity-65 truncate">
                     {msg.uploadProgress !== undefined
                       ? `Uploading ${msg.uploadProgress}%...`
-                      : `${formatFileSize(msg.mediaSize) || "File"} · Tap to open`}
+                      : downloadingDoc
+                        ? "Downloading..."
+                        : `${formatFileSize(msg.mediaSize) || "File"} · Tap to download`}
                   </div>
                 </div>
-                <Download className="w-4 h-4 opacity-60 shrink-0" />
-              </a>
+                <Download className="w-4 h-4 opacity-65 shrink-0" />
+              </button>
             ) : msg.type === "wish-share" && sharedWish ? (
               <div className="space-y-1.5">
                 <div className="text-[10px] font-black uppercase tracking-wider text-[#7E22CE] flex items-center gap-1">
@@ -510,7 +542,7 @@ const MessageBubble = memo(function MessageBubble({
           </div>
         )}
 
-        {/* Floating Reaction Badge overlapping corner cleanly like IG */}
+        {/* Reaction Badge */}
         {reactionList.length > 0 && !msg.unsent && (
           <div
             className={`-mt-2 z-10 px-1.5 py-0.5 rounded-full theme-surface border border-[var(--border-ink)] text-xs shadow-xs ${
@@ -521,7 +553,7 @@ const MessageBubble = memo(function MessageBubble({
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 });
 

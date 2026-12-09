@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+:root {
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-fredoka: "Fredoka";
+  --font-caveat: "Caveat";
+}
+
 :root,
 [data-theme="cream"] {
   --bg-canvas: #FAF8F4;
@@ -47,24 +53,21 @@
   --dot-color: rgba(255, 255, 255, 0.055);
 }
 
-:root {
-  --font-jakarta: "Plus Jakarta Sans";
-  --font-fredoka: "Fredoka";
-  --font-caveat: "Caveat";
-}
-
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: var(--font-fredoka), ui-rounded, ui-sans-serif, system-ui, sans-serif;
   --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
 }
 
-html,
+/* Never put overflow-x: hidden or height: 100% on html, which breaks vertical scroll on Android browsers */
+html {
+  background-color: var(--bg-canvas);
+}
+
 body {
   background-color: var(--bg-canvas);
   color: var(--ink);
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -129,13 +132,13 @@ textarea {
   background-size: 22px 22px;
 }
 
-/* Offscreen rendering optimization for long wish/chat lists on low-end phones */
+/* Offscreen rendering optimization */
 .cv-auto {
   content-visibility: auto;
-  contain-intrinsic-size: auto 150px;
+  contain-intrinsic-size: auto 120px;
 }
 
-/* Lightweight GPU-only idle animations (zero JS frame loop) */
+/* Pure GPU-compositor keyframe animations (zero JS main-thread stutter on Honor X5c!) */
 @keyframes floatIdle {
   0%, 100% {
     transform: translate3d(0, 0, 0) rotate(-1.5deg);
@@ -150,7 +153,111 @@ textarea {
   will-change: transform;
 }
 
-/* Lite Performance Mode overrides for older / low-RAM phones */
+@keyframes introSlideLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-70px, 0, 0) rotate(-14deg) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-26px, 0, 0) rotate(-6deg) scale(1);
+  }
+}
+
+@keyframes introSlideRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(70px, 0, 0) rotate(14deg) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(26px, 0, 0) rotate(6deg) scale(1);
+  }
+}
+
+@keyframes introPopCenter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -40px, 0) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 14px, 0) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 10px, 0) scale(1);
+  }
+}
+
+@keyframes introFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes introBarFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes msgPopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tabFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.intro-left {
+  animation: introSlideLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.intro-right {
+  animation: introSlideRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.intro-gift {
+  animation: introPopCenter 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+.intro-title {
+  animation: introFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+.intro-bar {
+  transform-origin: left center;
+  animation: introBarFill 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.animate-msg-in {
+  animation: msgPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tab-in {
+  animation: tabFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Lite Performance Mode overrides */
 [data-perf="lite"] .sticker-card,
 [data-perf="lite"] .sticker-card-dark,
 [data-perf="lite"] .sticker-btn {
@@ -171,7 +278,9 @@ textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-float-idle,
-  .animate-pulse {
+  .animate-pulse,
+  .animate-msg-in,
+  .animate-tab-in {
     animation: none !important;
   }
   .sticker-card,

@@ -1261,6 +1261,7 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
           file: blobToUpload,
           fileName: opts.fileName,
           mimeType: opts.mimeType,
+          kind: opts.kind,
           isCloud: cloudMode === "firestore",
           onProgress: (pct) => {
             setOptimisticMessages((prev) =>
