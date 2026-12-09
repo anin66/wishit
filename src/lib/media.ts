@@ -1,5 +1,8 @@
-import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
-import { getFirebaseStorage } from "./firebase";
+export const CLOUDINARY_CLOUD_NAME =
+  process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim() || "qoeas1ao";
+
+export const CLOUDINARY_UPLOAD_PRESET =
+  process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET?.trim() || "wishit_chat";
 
 export function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return "";
@@ -9,7 +12,8 @@ export function formatFileSize(bytes?: number): string {
 }
 
 /**
- * Compresses large photos client-side before upload so even slow phones upload fast.
+ * Compresses large photos client-side before upload so even slow phones upload fast
+ * and save Cloudinary credits.
  */
 export async function compressImageFile(file: File): Promise<Blob> {
   if (file.type === "image/gif" || file.size <= 350 * 1024) {
@@ -54,8 +58,66 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function uploadToCloudinary({
+  file,
+  fileName,
+  onProgress,
+}: {
+  file: Blob;
+  fileName: string;
+  onProgress?: (pct: number) => void;
+}): Promise<{ url: string; size: number }> {
+  return new Promise((resolve, reject) => {
+    const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+    const formData = new FormData();
+    formData.append("file", file, fileName);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint, true);
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.round((ev.loaded / ev.total) * 100);
+        onProgress?.(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText) as {
+          secure_url?: string;
+          bytes?: number;
+          error?: { message?: string };
+        };
+        if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+          onProgress?.(100);
+          resolve({
+            url: data.secure_url,
+            size: data.bytes || file.size,
+          });
+          return;
+        }
+        reject(
+          new Error(
+            data.error?.message ||
+              `Cloudinary upload failed (${xhr.status}). Verify preset "${CLOUDINARY_UPLOAD_PRESET}" is Unsigned.`
+          )
+        );
+      } catch {
+        reject(new Error(`Cloudinary upload failed (${xhr.status}).`));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error uploading media to Cloudinary."));
+    };
+
+    xhr.send(formData);
+  });
+}
+
 export async function uploadChatMedia({
-  roomId,
   file,
   fileName,
   mimeType,
@@ -69,7 +131,7 @@ export async function uploadChatMedia({
   isCloud: boolean;
   onProgress?: (pct: number) => void;
 }): Promise<{ url: string; size: number; mime: string }> {
-  // Local / Offline mode: store small files as data URLs or object URLs
+  // Local / Offline mode: store small files locally without needing internet
   if (!isCloud) {
     onProgress?.(60);
     if (file.size <= 1.5 * 1024 * 1024) {
@@ -82,51 +144,10 @@ export async function uploadChatMedia({
     return { url: objectUrl, size: file.size, mime: mimeType };
   }
 
-  const storage = getFirebaseStorage();
-  if (!storage) {
-    throw new Error(
-      "Firebase Storage is not initialized. Check your Firebase config."
-    );
-  }
-
-  const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const path = `rooms/${roomId}/media/${Date.now()}-${safeName}`;
-  const storageRef = ref(storage, path);
-
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: mimeType || "application/octet-stream",
-    });
-
-    task.on(
-      "state_changed",
-      (snap) => {
-        if (snap.totalBytes > 0) {
-          const pct = Math.round(
-            (snap.bytesTransferred / snap.totalBytes) * 100
-          );
-          onProgress?.(pct);
-        }
-      },
-      (err) => {
-        const msg =
-          err.code === "storage/unauthorized"
-            ? "Firebase Storage permission denied. Enable Firebase Storage & publish storage.rules."
-            : err.message || "Media upload failed. Check Firebase Storage setup.";
-        reject(new Error(msg));
-      },
-      async () => {
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve({ url, size: file.size, mime: mimeType });
-        } catch (err) {
-          reject(
-            err instanceof Error
-              ? err
-              : new Error("Failed to get uploaded media URL.")
-          );
-        }
-      }
-    );
-  });
+  const res = await uploadToCloudinary({ file, fileName, onProgress });
+  return {
+    url: res.url,
+    size: res.size,
+    mime: mimeType,
+  };
 }
