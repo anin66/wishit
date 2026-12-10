@@ -37,6 +37,11 @@ import {
   stripUndefined,
 } from "./firebase";
 import { compressImageFile, uploadChatMedia } from "./media";
+import {
+  isExamGoalCompletedByBoth,
+  isExamGoalPinnedAndLocked,
+  isSubjectCompletedBy,
+} from "./syllabusParser";
 import { isSoloAnimatedEmoji } from "@/components/TelegramEmojis";
 import {
   INITIAL_MESSAGES,
@@ -62,10 +67,16 @@ import type {
   ChatMessageType,
   ChatReplyPreview,
   ChatThemeId,
+  ExamGoal,
+  ExamModule,
   FirebaseClientConfig,
   FloatingNudge,
   PartnerId,
   PartnerProfile,
+  StudyEvent,
+  StudyFile,
+  StudyFolder,
+  StudyFolderCategory,
   StudyTask,
   StudyTimerState,
   TypingIndicator,
@@ -79,6 +90,10 @@ interface SharedRoomState {
   partners: Record<PartnerId, PartnerProfile>;
   wishes: WishItem[];
   studyTasks: StudyTask[];
+  driveFolders?: StudyFolder[];
+  driveFiles?: StudyFile[];
+  studyEvents?: StudyEvent[];
+  examGoals?: ExamGoal[];
   messages: ChatMessage[];
   notifications: AppNotification[];
   timer: StudyTimerState;
@@ -131,6 +146,77 @@ interface WishItContextValue extends SharedRoomState {
   addStudyTask: (title: string, owner: PartnerId | "both", tag: string) => void;
   toggleStudyTask: (taskId: string) => void;
   deleteStudyTask: (taskId: string) => void;
+  driveFolders: StudyFolder[];
+  driveFiles: StudyFile[];
+  studyEvents: StudyEvent[];
+  examGoals: ExamGoal[];
+  createDriveFolder: (
+    name: string,
+    parentId: string | null,
+    category?: StudyFolderCategory,
+    colorTag?: StudyFolder["colorTag"]
+  ) => StudyFolder;
+  renameDriveFolder: (folderId: string, newName: string) => void;
+  deleteDriveFolder: (folderId: string) => void;
+  uploadDriveFile: (opts: {
+    file: File;
+    folderId: string | null;
+    note?: string;
+    onProgress?: (pct: number) => void;
+  }) => Promise<StudyFile | null>;
+  deleteDriveFile: (fileId: string) => void;
+  addStudyEvent: (
+    input: Omit<StudyEvent, "id" | "createdAt" | "createdBy">
+  ) => void;
+  toggleStudyEventDone: (eventId: string) => void;
+  deleteStudyEvent: (eventId: string) => void;
+  createExamGoal: (input: {
+    title: string;
+    examDate: string;
+    triggerDaysBefore?: number;
+    subjects: Array<{
+      name: string;
+      examDate?: string;
+      modules?: ExamModule[];
+      syllabusFileName?: string;
+      syllabusFileUrl?: string;
+    }>;
+  }) => void;
+  addExamSubject: (
+    goalId: string,
+    subject: {
+      name: string;
+      examDate?: string;
+      modules?: ExamModule[];
+      syllabusFileName?: string;
+      syllabusFileUrl?: string;
+    }
+  ) => void;
+  uploadSubjectSyllabus: (
+    goalId: string,
+    subjectId: string,
+    payload: {
+      modules: ExamModule[];
+      syllabusFileName?: string;
+      syllabusFileUrl?: string;
+    }
+  ) => void;
+  addExamModule: (goalId: string, subjectId: string, title: string) => void;
+  addExamTopic: (
+    goalId: string,
+    subjectId: string,
+    moduleId: string,
+    title: string
+  ) => void;
+  toggleExamTopicForMe: (
+    goalId: string,
+    subjectId: string,
+    moduleId: string,
+    topicId: string
+  ) => void;
+  toggleExamSubjectForMe: (goalId: string, subjectId: string) => void;
+  archiveExamGoal: (goalId: string) => boolean;
+  deleteExamGoal: (goalId: string) => boolean;
   toggleTimer: () => void;
   resetTimer: (mode?: StudyTimerState["mode"]) => void;
   completeTimerBonus: () => void;
@@ -179,6 +265,10 @@ function buildDefaultState(pairCode = "MOCHI-2026"): SharedRoomState {
     partners: INITIAL_PARTNERS,
     wishes: INITIAL_WISHES,
     studyTasks: INITIAL_STUDY_TASKS,
+    driveFolders: [],
+    driveFiles: [],
+    studyEvents: [],
+    examGoals: [],
     messages: INITIAL_MESSAGES,
     notifications: INITIAL_NOTIFICATIONS,
     timer: INITIAL_TIMER,
@@ -1168,6 +1258,621 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
     [commitState]
   );
 
+  const createDriveFolder = useCallback(
+    (
+      name: string,
+      parentId: string | null,
+      category: StudyFolderCategory = "general",
+      colorTag: StudyFolder["colorTag"] = "purple"
+    ): StudyFolder => {
+      soundEngine.playPop(600);
+      const folder: StudyFolder = {
+        id: `fld-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        name: name.trim() || "New Folder",
+        parentId,
+        category,
+        colorTag,
+        createdBy: activeUser,
+        createdAt: new Date().toISOString(),
+      };
+      commitState((prev) => ({
+        ...prev,
+        driveFolders: [folder, ...(prev.driveFolders || [])],
+      }));
+      return folder;
+    },
+    [activeUser, commitState]
+  );
+
+  const renameDriveFolder = useCallback(
+    (folderId: string, newName: string) => {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      soundEngine.playPop(540);
+      commitState((prev) => ({
+        ...prev,
+        driveFolders: (prev.driveFolders || []).map((f) =>
+          f.id === folderId ? { ...f, name: trimmed } : f
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  const deleteDriveFolder = useCallback(
+    (folderId: string) => {
+      soundEngine.playPop(340);
+      commitState((prev) => {
+        const allFolders = prev.driveFolders || [];
+        const toDelete = new Set<string>([folderId]);
+        let added = true;
+        while (added) {
+          added = false;
+          for (const f of allFolders) {
+            if (f.parentId && toDelete.has(f.parentId) && !toDelete.has(f.id)) {
+              toDelete.add(f.id);
+              added = true;
+            }
+          }
+        }
+        return {
+          ...prev,
+          driveFolders: allFolders.filter((f) => !toDelete.has(f.id)),
+          driveFiles: (prev.driveFiles || []).filter(
+            (file) => !file.folderId || !toDelete.has(file.folderId)
+          ),
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const uploadDriveFile = useCallback(
+    async ({
+      file,
+      folderId,
+      note,
+      onProgress,
+    }: {
+      file: File;
+      folderId: string | null;
+      note?: string;
+      onProgress?: (pct: number) => void;
+    }): Promise<StudyFile | null> => {
+      soundEngine.playPop(640);
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+      const mediaKind: "image" | "video" | "document" = isImage
+        ? "image"
+        : isVideo
+          ? "video"
+          : "document";
+      const fileKind: StudyFile["kind"] = isImage
+        ? "image"
+        : isVideo
+          ? "video"
+          : file.type.includes("pdf") ||
+              file.type.includes("word") ||
+              file.type.includes("text") ||
+              /\.(pdf|docx?|pptx?|xlsx?|txt|md|csv)$/i.test(file.name)
+            ? "document"
+            : "other";
+
+      try {
+        const payload = isImage ? await compressImageFile(file) : file;
+        const uploaded = await uploadChatMedia({
+          roomId: activeRoomId || "local-room",
+          file: payload,
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          kind: mediaKind,
+          isCloud: cloudMode === "firestore",
+          onProgress,
+        });
+
+        const record: StudyFile = {
+          id: `file-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          name: file.name,
+          folderId,
+          url: uploaded.url,
+          size: uploaded.size,
+          mimeType: uploaded.mime || file.type || "application/octet-stream",
+          kind: fileKind,
+          uploadedBy: activeUser,
+          createdAt: new Date().toISOString(),
+          note: note?.trim() || undefined,
+        };
+
+        const actorName = latestStateRef.current.partners[activeUser].name;
+        commitState((prev) => ({
+          ...prev,
+          driveFiles: [record, ...(prev.driveFiles || [])],
+          notifications: [
+            {
+              id: `n-${Date.now()}`,
+              title: "New Study Note Uploaded 📚",
+              body: `${actorName} shared "${file.name}" in Study Drive`,
+              emoji: "📁",
+              createdAt: new Date().toISOString(),
+              read: false,
+              targetUser: partnerUser,
+              kind: "study",
+            },
+            ...prev.notifications,
+          ],
+        }));
+        return record;
+      } catch (err) {
+        setAuthError(
+          err instanceof Error ? err.message : "Failed to upload study file."
+        );
+        return null;
+      }
+    },
+    [activeRoomId, activeUser, cloudMode, partnerUser, commitState]
+  );
+
+  const deleteDriveFile = useCallback(
+    (fileId: string) => {
+      soundEngine.playPop(340);
+      commitState((prev) => ({
+        ...prev,
+        driveFiles: (prev.driveFiles || []).filter((f) => f.id !== fileId),
+      }));
+    },
+    [commitState]
+  );
+
+  const addStudyEvent = useCallback(
+    (input: Omit<StudyEvent, "id" | "createdAt" | "createdBy">) => {
+      soundEngine.playPop(620);
+      const actorName = latestStateRef.current.partners[activeUser].name;
+      const ev: StudyEvent = {
+        ...input,
+        id: `ev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        createdBy: activeUser,
+        createdAt: new Date().toISOString(),
+      };
+      commitState((prev) => ({
+        ...prev,
+        studyEvents: [ev, ...(prev.studyEvents || [])],
+        notifications: [
+          {
+            id: `n-${Date.now()}`,
+            title: "Calendar Date Added 📅",
+            body: `${actorName} marked "${input.title}" (${input.date})`,
+            emoji: "⏰",
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetUser: partnerUser,
+            kind: "study",
+          },
+          ...prev.notifications,
+        ],
+      }));
+    },
+    [activeUser, partnerUser, commitState]
+  );
+
+  const toggleStudyEventDone = useCallback(
+    (eventId: string) => {
+      soundEngine.playPop(660);
+      commitState((prev) => ({
+        ...prev,
+        studyEvents: (prev.studyEvents || []).map((ev) =>
+          ev.id === eventId ? { ...ev, completed: !ev.completed } : ev
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  const deleteStudyEvent = useCallback(
+    (eventId: string) => {
+      soundEngine.playPop(340);
+      commitState((prev) => ({
+        ...prev,
+        studyEvents: (prev.studyEvents || []).filter((ev) => ev.id !== eventId),
+      }));
+    },
+    [commitState]
+  );
+
+  const createExamGoal = useCallback(
+    (input: {
+      title: string;
+      examDate: string;
+      triggerDaysBefore?: number;
+      subjects: Array<{
+        name: string;
+        examDate?: string;
+        modules?: ExamModule[];
+        syllabusFileName?: string;
+        syllabusFileUrl?: string;
+      }>;
+    }) => {
+      soundEngine.playPop(660);
+      const actorName = latestStateRef.current.partners[activeUser].name;
+      const goal: ExamGoal = {
+        id: `exam-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        title: input.title.trim() || "Upcoming Exam",
+        examDate: input.examDate,
+        triggerDaysBefore: input.triggerDaysBefore ?? 20,
+        subjects: input.subjects.map((s, i) => ({
+          id: `subj-${Date.now().toString(36)}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+          name: s.name.trim() || `Subject ${i + 1}`,
+          examDate: s.examDate,
+          syllabusFileName: s.syllabusFileName,
+          syllabusFileUrl: s.syllabusFileUrl,
+          modules: s.modules || [],
+          completedBy: {},
+        })),
+        createdBy: activeUser,
+        createdAt: new Date().toISOString(),
+      };
+      commitState((prev) => ({
+        ...prev,
+        examGoals: [goal, ...(prev.examGoals || [])],
+        notifications: [
+          {
+            id: `n-${Date.now()}`,
+            title: "Shared Exam Goal Set! 🎯",
+            body: `${actorName} added "${goal.title}" (${goal.subjects.length} subjects)`,
+            emoji: "🎓",
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetUser: partnerUser,
+            kind: "study",
+          },
+          ...prev.notifications,
+        ],
+      }));
+    },
+    [activeUser, partnerUser, commitState]
+  );
+
+  const addExamSubject = useCallback(
+    (
+      goalId: string,
+      subject: {
+        name: string;
+        examDate?: string;
+        modules?: ExamModule[];
+        syllabusFileName?: string;
+        syllabusFileUrl?: string;
+      }
+    ) => {
+      soundEngine.playPop(600);
+      commitState((prev) => ({
+        ...prev,
+        examGoals: (prev.examGoals || []).map((g) =>
+          g.id === goalId
+            ? {
+                ...g,
+                subjects: [
+                  ...g.subjects,
+                  {
+                    id: `subj-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                    name: subject.name.trim() || "New Subject",
+                    examDate: subject.examDate,
+                    syllabusFileName: subject.syllabusFileName,
+                    syllabusFileUrl: subject.syllabusFileUrl,
+                    modules: subject.modules || [],
+                    completedBy: {},
+                  },
+                ],
+              }
+            : g
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  const uploadSubjectSyllabus = useCallback(
+    (
+      goalId: string,
+      subjectId: string,
+      payload: {
+        modules: ExamModule[];
+        syllabusFileName?: string;
+        syllabusFileUrl?: string;
+      }
+    ) => {
+      soundEngine.playCelebration();
+      const actorName = latestStateRef.current.partners[activeUser].name;
+      commitState((prev) => ({
+        ...prev,
+        examGoals: (prev.examGoals || []).map((g) =>
+          g.id === goalId
+            ? {
+                ...g,
+                subjects: g.subjects.map((s) =>
+                  s.id === subjectId
+                    ? {
+                        ...s,
+                        syllabusFileName:
+                          payload.syllabusFileName || s.syllabusFileName,
+                        syllabusFileUrl:
+                          payload.syllabusFileUrl || s.syllabusFileUrl,
+                        modules: payload.modules,
+                        completedBy: {},
+                      }
+                    : s
+                ),
+              }
+            : g
+        ),
+        notifications: [
+          {
+            id: `n-${Date.now()}`,
+            title: "Syllabus Modules Extracted! ✨",
+            body: `${actorName} uploaded ${payload.modules.length} study modules from syllabus`,
+            emoji: "📖",
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetUser: partnerUser,
+            kind: "study",
+          },
+          ...prev.notifications,
+        ],
+      }));
+    },
+    [activeUser, partnerUser, commitState]
+  );
+
+  const addExamModule = useCallback(
+    (goalId: string, subjectId: string, title: string) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      soundEngine.playPop(580);
+      commitState((prev) => ({
+        ...prev,
+        examGoals: (prev.examGoals || []).map((g) =>
+          g.id === goalId
+            ? {
+                ...g,
+                subjects: g.subjects.map((s) =>
+                  s.id === subjectId
+                    ? {
+                        ...s,
+                        modules: [
+                          ...s.modules,
+                          {
+                            id: `mod-${Date.now().toString(36)}`,
+                            title: trimmed,
+                            topics: [],
+                          },
+                        ],
+                      }
+                    : s
+                ),
+              }
+            : g
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  const addExamTopic = useCallback(
+    (goalId: string, subjectId: string, moduleId: string, title: string) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      soundEngine.playPop(580);
+      commitState((prev) => ({
+        ...prev,
+        examGoals: (prev.examGoals || []).map((g) =>
+          g.id === goalId
+            ? {
+                ...g,
+                subjects: g.subjects.map((s) =>
+                  s.id === subjectId
+                    ? {
+                        ...s,
+                        modules: s.modules.map((m) =>
+                          m.id === moduleId
+                            ? {
+                                ...m,
+                                topics: [
+                                  ...m.topics,
+                                  {
+                                    id: `top-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+                                    title: trimmed,
+                                    completedBy: {},
+                                  },
+                                ],
+                              }
+                            : m
+                        ),
+                      }
+                    : s
+                ),
+              }
+            : g
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  const toggleExamTopicForMe = useCallback(
+    (goalId: string, subjectId: string, moduleId: string, topicId: string) => {
+      soundEngine.playPop(680);
+      let celebrated = false;
+      commitState((prev) => {
+        const nextGoals = (prev.examGoals || []).map((g) => {
+          if (g.id !== goalId) return g;
+          const wasBothDone = isExamGoalCompletedByBoth(g);
+          const nextSubjects = g.subjects.map((s) => {
+            if (s.id !== subjectId) return s;
+            const nextModules = s.modules.map((m) =>
+              m.id === moduleId
+                ? {
+                    ...m,
+                    topics: m.topics.map((t) =>
+                      t.id === topicId
+                        ? {
+                            ...t,
+                            completedBy: {
+                              ...t.completedBy,
+                              [activeUser]: !t.completedBy?.[activeUser],
+                            },
+                          }
+                        : t
+                    ),
+                  }
+                : m
+            );
+            const updatedSubj = { ...s, modules: nextModules };
+            return {
+              ...updatedSubj,
+              completedBy: {
+                ...s.completedBy,
+                [activeUser]: isSubjectCompletedBy(updatedSubj, activeUser),
+              },
+            };
+          });
+          const nextGoal = { ...g, subjects: nextSubjects };
+          if (!wasBothDone && isExamGoalCompletedByBoth(nextGoal)) {
+            celebrated = true;
+          }
+          return nextGoal;
+        });
+
+        if (celebrated) {
+          soundEngine.playCelebration();
+          void fireCelebrationConfetti(isLitePerf);
+        }
+
+        return {
+          ...prev,
+          examGoals: nextGoals,
+          notifications: celebrated
+            ? [
+                {
+                  id: `n-${Date.now()}`,
+                  title: "Exam Goal Unlocked Together! 🏆",
+                  body: "Both of you finished every subject & topic!",
+                  emoji: "🎉",
+                  createdAt: new Date().toISOString(),
+                  read: false,
+                  targetUser: "all",
+                  kind: "study",
+                },
+                ...prev.notifications,
+              ]
+            : prev.notifications,
+        };
+      });
+    },
+    [activeUser, isLitePerf, commitState]
+  );
+
+  const toggleExamSubjectForMe = useCallback(
+    (goalId: string, subjectId: string) => {
+      soundEngine.playPop(680);
+      let celebrated = false;
+      commitState((prev) => {
+        const nextGoals = (prev.examGoals || []).map((g) => {
+          if (g.id !== goalId) return g;
+          const wasBothDone = isExamGoalCompletedByBoth(g);
+          const nextSubjects = g.subjects.map((s) => {
+            if (s.id !== subjectId) return s;
+            const targetDone = !isSubjectCompletedBy(s, activeUser);
+            const nextModules = s.modules.map((m) => ({
+              ...m,
+              topics: m.topics.map((t) => ({
+                ...t,
+                completedBy: {
+                  ...t.completedBy,
+                  [activeUser]: targetDone,
+                },
+              })),
+            }));
+            return {
+              ...s,
+              modules: nextModules,
+              completedBy: {
+                ...s.completedBy,
+                [activeUser]: targetDone,
+              },
+            };
+          });
+          const nextGoal = { ...g, subjects: nextSubjects };
+          if (!wasBothDone && isExamGoalCompletedByBoth(nextGoal)) {
+            celebrated = true;
+          }
+          return nextGoal;
+        });
+
+        if (celebrated) {
+          soundEngine.playCelebration();
+          void fireCelebrationConfetti(isLitePerf);
+        }
+
+        return {
+          ...prev,
+          examGoals: nextGoals,
+          notifications: celebrated
+            ? [
+                {
+                  id: `n-${Date.now()}`,
+                  title: "Exam Goal Unlocked Together! 🏆",
+                  body: "Both of you finished every subject & topic!",
+                  emoji: "🎉",
+                  createdAt: new Date().toISOString(),
+                  read: false,
+                  targetUser: "all",
+                  kind: "study",
+                },
+                ...prev.notifications,
+              ]
+            : prev.notifications,
+        };
+      });
+    },
+    [activeUser, isLitePerf, commitState]
+  );
+
+  const archiveExamGoal = useCallback(
+    (goalId: string): boolean => {
+      const target = (latestStateRef.current.examGoals || []).find(
+        (g) => g.id === goalId
+      );
+      if (!target || isExamGoalPinnedAndLocked(target)) {
+        return false;
+      }
+      soundEngine.playPop(640);
+      commitState((prev) => ({
+        ...prev,
+        examGoals: (prev.examGoals || []).map((g) =>
+          g.id === goalId ? { ...g, archived: true } : g
+        ),
+      }));
+      return true;
+    },
+    [commitState]
+  );
+
+  const deleteExamGoal = useCallback(
+    (goalId: string): boolean => {
+      const target = (latestStateRef.current.examGoals || []).find(
+        (g) => g.id === goalId
+      );
+      if (!target || isExamGoalPinnedAndLocked(target)) {
+        return false;
+      }
+      soundEngine.playPop(340);
+      commitState((prev) => ({
+        ...prev,
+        examGoals: (prev.examGoals || []).filter((g) => g.id !== goalId),
+      }));
+      return true;
+    },
+    [commitState]
+  );
+
   const toggleTimer = useCallback(() => {
     soundEngine.playPop(600);
     commitState((prev) => ({
@@ -1679,6 +2384,10 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
   const contextValue = useMemo<WishItContextValue>(
     () => ({
       ...state,
+      driveFolders: state.driveFolders ?? [],
+      driveFiles: state.driveFiles ?? [],
+      studyEvents: state.studyEvents ?? [],
+      examGoals: state.examGoals ?? [],
       messages: combinedMessages,
       activeUser,
       partnerUser,
@@ -1714,6 +2423,23 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       addStudyTask,
       toggleStudyTask,
       deleteStudyTask,
+      createDriveFolder,
+      renameDriveFolder,
+      deleteDriveFolder,
+      uploadDriveFile,
+      deleteDriveFile,
+      addStudyEvent,
+      toggleStudyEventDone,
+      deleteStudyEvent,
+      createExamGoal,
+      addExamSubject,
+      uploadSubjectSyllabus,
+      addExamModule,
+      addExamTopic,
+      toggleExamTopicForMe,
+      toggleExamSubjectForMe,
+      archiveExamGoal,
+      deleteExamGoal,
       toggleTimer,
       resetTimer,
       completeTimerBonus,
@@ -1768,6 +2494,23 @@ export function WishItProvider({ children }: { children: React.ReactNode }) {
       addStudyTask,
       toggleStudyTask,
       deleteStudyTask,
+      createDriveFolder,
+      renameDriveFolder,
+      deleteDriveFolder,
+      uploadDriveFile,
+      deleteDriveFile,
+      addStudyEvent,
+      toggleStudyEventDone,
+      deleteStudyEvent,
+      createExamGoal,
+      addExamSubject,
+      uploadSubjectSyllabus,
+      addExamModule,
+      addExamTopic,
+      toggleExamTopicForMe,
+      toggleExamSubjectForMe,
+      archiveExamGoal,
+      deleteExamGoal,
       toggleTimer,
       resetTimer,
       completeTimerBonus,

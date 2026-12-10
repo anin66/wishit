@@ -1,10 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowUpRight,
   BookOpen,
+  CalendarDays,
+  FolderOpen,
   Gift,
   Heart,
   MessageCircleHeart,
@@ -19,7 +22,15 @@ import {
   SmileySticker,
 } from "./CartoonArt";
 import { SpendingDonutCard } from "./DonutChart";
+import { ExamGoalCard } from "./ExamGoalCard";
+import type { TogetherSubTab } from "./TogetherStudio";
 import { useWishIt } from "@/lib/store";
+import {
+  daysUntilDate,
+  formatRelativeDue,
+  isExamGoalPinnedAndLocked,
+  isExamGoalCompletedByBoth,
+} from "@/lib/syllabusParser";
 
 export type AppTab = "home" | "wishes" | "together" | "connect";
 
@@ -27,9 +38,11 @@ const smoothEase = [0.22, 1, 0.36, 1] as const;
 
 export function HomeDashboard({
   onNavigate,
+  onNavigateTogether,
   onOpenAddWish,
 }: {
   onNavigate: (tab: AppTab) => void;
+  onNavigateTogether?: (subTab: TogetherSubTab) => void;
   onOpenAddWish: () => void;
 }) {
   const {
@@ -37,11 +50,36 @@ export function HomeDashboard({
     partnerUser,
     partners,
     wishes,
+    studyEvents,
+    examGoals,
+    driveFiles,
     timer,
     streakDays,
     grantWish,
     sendNudge,
   } = useWishIt();
+
+  const upcomingEvents = useMemo(
+    () =>
+      studyEvents
+        .filter((ev) => !ev.completed)
+        .map((ev) => ({ ev, days: daysUntilDate(ev.date) }))
+        .filter(({ days }) => days >= -1 && days <= 7)
+        .sort((a, b) => a.days - b.days),
+    [studyEvents]
+  );
+
+  const pinnedExamGoals = useMemo(
+    () =>
+      examGoals.filter(
+        (g) =>
+          isExamGoalPinnedAndLocked(g) ||
+          (!g.archived &&
+            daysUntilDate(g.examDate) <= (g.triggerDaysBefore || 20) &&
+            isExamGoalCompletedByBoth(g))
+      ),
+    [examGoals]
+  );
 
   const me = partners[activeUser];
   const partner = partners[partnerUser];
@@ -84,6 +122,58 @@ export function HomeDashboard({
         </div>
         <SmileySticker className="w-11 h-11 shrink-0 mt-2 opacity-90" />
       </div>
+
+      {/* Pinned Shared Exam Goals (Locked on BOTH Home Screens when <= 20 days away until BOTH finish all subjects) */}
+      {pinnedExamGoals.length > 0 && (
+        <div className="space-y-3">
+          {pinnedExamGoals.map((goal) => (
+            <ExamGoalCard key={goal.id} goal={goal} compactOnHome />
+          ))}
+        </div>
+      )}
+
+      {/* Urgent Due-Date & Timetable Alert Banner on Home */}
+      {upcomingEvents.length > 0 && (
+        <div className="rounded-[24px] bg-[#FFF0F4] text-[#181920] border-2 border-[#FF6B8B] p-4 sticker-card-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#E11D48]">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              Upcoming Study Deadlines ({upcomingEvents.length})
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {upcomingEvents.slice(0, 4).map(({ ev, days }) => (
+                <span
+                  key={ev.id}
+                  className="px-2.5 py-1 rounded-full bg-white border border-[#FF6B8B]/50 text-xs font-extrabold flex items-center gap-1.5"
+                >
+                  <span className="truncate max-w-[160px]">{ev.title}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                      days <= 2
+                        ? "bg-[#E11D48] text-white"
+                        : "bg-[#FFE4EC] text-[#E11D48]"
+                    }`}
+                  >
+                    {formatRelativeDue(days)}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              onNavigateTogether
+                ? onNavigateTogether("calendar")
+                : onNavigate("together")
+            }
+            className="px-3.5 py-2 rounded-2xl bg-[#181920] text-[#DCF878] text-xs font-black shrink-0 cursor-pointer self-start sm:self-center"
+          >
+            Open Calendar →
+          </button>
+        </div>
+      )}
 
       {/* Main 2-col Bento on Desktop, Single Stack on Mobile */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -190,6 +280,52 @@ export function HomeDashboard({
               </div>
               <ArrowUpRight className="w-5 h-5 shrink-0 opacity-60" />
             </motion.button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateTogether
+                    ? onNavigateTogether("drive")
+                    : onNavigate("together")
+                }
+                className="rounded-2xl bg-[var(--tint-cyan)] text-[var(--ink)] p-3 flex items-center gap-2.5 border border-[var(--border-ink)] cursor-pointer hover:brightness-95 transition-all text-left"
+              >
+                <span className="w-9 h-9 rounded-xl bg-[var(--accent-cyan)] text-[#181920] flex items-center justify-center shrink-0">
+                  <FolderOpen className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-extrabold text-xs truncate">
+                    Study Drive
+                  </div>
+                  <div className="text-[10px] font-semibold theme-muted truncate">
+                    {driveFiles.length} saved notes
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateTogether
+                    ? onNavigateTogether("calendar")
+                    : onNavigate("together")
+                }
+                className="rounded-2xl bg-[var(--tint-purple)] text-[var(--ink)] p-3 flex items-center gap-2.5 border border-[var(--border-ink)] cursor-pointer hover:brightness-95 transition-all text-left"
+              >
+                <span className="w-9 h-9 rounded-xl bg-[var(--accent-purple)] text-[#181920] flex items-center justify-center shrink-0">
+                  <CalendarDays className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-extrabold text-xs truncate">
+                    Calendar &amp; Exams
+                  </div>
+                  <div className="text-[10px] font-semibold theme-muted truncate">
+                    {studyEvents.filter((e) => !e.completed).length} dates marked
+                  </div>
+                </div>
+              </button>
+            </div>
 
             <motion.button
               whileHover={{ x: 3 }}

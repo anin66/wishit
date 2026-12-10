@@ -151,3 +151,87 @@ export interface FirebaseClientConfig {
   messagingSenderId?: string;
   appId: string;
 }
+
+export type StudyFolderCategory =
+  | "subject"
+  | "assignment"
+  | "textbook"
+  | "notes"
+  | "syllabus"
+  | "general";
+
+export interface StudyFolder {
+  id: string;
+  name: string;
+  parentId: string | null;
+  category: StudyFolderCategory;
+  colorTag: "lime" | "purple" | "pink" | "cyan";
+  createdBy: PartnerId;
+  createdAt: string;
+}
+
+export interface StudyFile {
+  id: string;
+  name: string;
+  folderId: string | null;
+  url: string;
+  size: number;
+  mimeType: string;
+  kind: "document" | "image" | "video" | "other";
+  uploadedBy: PartnerId;
+  createdAt: string;
+  note?: string;
+}
+
+export type StudyEventType =
+  | "assignment"
+  | "series"
+  | "exam"
+  | "timetable"
+  | "other";
+
+export interface StudyEvent {
+  id: string;
+  title: string;
+  type: StudyEventType;
+  date: string; // YYYY-MM-DD
+  time?: string;
+  subject?: string;
+  venueOrNote?: string;
+  createdBy: PartnerId;
+  createdAt: string;
+  completed?: boolean;
+}
+
+export interface ExamTopic {
+  id: string;
+  title: string;
+  completedBy: Partial<Record<PartnerId, boolean>>;
+}
+
+export interface ExamModule {
+  id: string;
+  title: string;
+  topics: ExamTopic[];
+}
+
+export interface ExamSubject {
+  id: string;
+  name: string;
+  examDate?: string;
+  syllabusFileName?: string;
+  syllabusFileUrl?: string;
+  modules: ExamModule[];
+  completedBy: Partial<Record<PartnerId, boolean>>;
+}
+
+export interface ExamGoal {
+  id: string;
+  title: string;
+  examDate: string; // YYYY-MM-DD
+  triggerDaysBefore: number;
+  subjects: ExamSubject[];
+  createdBy: PartnerId;
+  createdAt: string;
+  archived?: boolean;
+}

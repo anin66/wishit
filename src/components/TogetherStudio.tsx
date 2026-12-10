@@ -1,22 +1,47 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import {
+  CalendarDays,
   Check,
   Flame,
+  FolderOpen,
   Headphones,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Sparkles,
+  Timer,
   Trash2,
 } from "lucide-react";
 import { CoStudyScene, MascotAvatar } from "./CartoonArt";
 import { soundEngine } from "@/lib/sound";
 import { useTimerTick, useWishIt } from "@/lib/store";
+import { daysUntilDate } from "@/lib/syllabusParser";
 import type { PartnerId } from "@/types/wishit";
+
+export type TogetherSubTab = "desk" | "drive" | "calendar";
+
+const StudyDrive = dynamic(
+  () => import("./StudyDrive").then((m) => m.StudyDrive),
+  {
+    loading: () => (
+      <div className="h-56 rounded-[28px] theme-surface border border-[var(--border-ink)] animate-pulse" />
+    ),
+  }
+);
+
+const StudyCalendarAndExams = dynamic(
+  () => import("./StudyCalendarAndExams").then((m) => m.StudyCalendarAndExams),
+  {
+    loading: () => (
+      <div className="h-56 rounded-[28px] theme-surface border border-[var(--border-ink)] animate-pulse" />
+    ),
+  }
+);
 
 const STATUS_PRESETS = [
   { emoji: "📚", text: "Studying together" },
@@ -39,7 +64,13 @@ function formatClock(totalSec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function TogetherStudio() {
+export function TogetherStudio({
+  subTab: controlledSubTab,
+  onSubTabChange,
+}: {
+  subTab?: TogetherSubTab;
+  onSubTabChange?: (next: TogetherSubTab) => void;
+} = {}) {
   const {
     activeUser,
     partnerUser,
@@ -47,6 +78,9 @@ export function TogetherStudio() {
     timer,
     streakDays,
     studyTasks,
+    driveFiles,
+    studyEvents,
+    examGoals,
     toggleTimer,
     resetTimer,
     completeTimerBonus,
@@ -56,6 +90,26 @@ export function TogetherStudio() {
     updatePartnerStatus,
     sendNudge,
   } = useWishIt();
+
+  const [internalSubTab, setInternalSubTab] = useState<TogetherSubTab>("desk");
+  const activeSubTab = controlledSubTab ?? internalSubTab;
+  const setActiveSubTab = (next: TogetherSubTab) => {
+    soundEngine.playPop(540);
+    if (onSubTabChange) onSubTabChange(next);
+    else setInternalSubTab(next);
+  };
+
+  const urgentDatesCount = useMemo(
+    () =>
+      studyEvents.filter((ev) => {
+        if (ev.completed) return false;
+        const d = daysUntilDate(ev.date);
+        return d >= -1 && d <= 5;
+      }).length +
+      examGoals.filter((g) => !g.archived && daysUntilDate(g.examDate) <= 20)
+        .length,
+    [studyEvents, examGoals]
+  );
 
   const me = partners[activeUser];
   const partner = partners[partnerUser];
@@ -91,22 +145,79 @@ export function TogetherStudio() {
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold">
-            Study & Work{" "}
-            <span className="font-[family-name:var(--font-hand)] text-4xl text-[#9333EA]">
+            Study &amp; Work{" "}
+            <span className="font-[family-name:var(--font-hand)] text-4xl text-[#9D7BFF]">
               together
             </span>
           </h1>
-          <p className="text-xs font-semibold text-[#121318]/65">
-            Synced focus timer + cozy sounds + shared desk goals
+          <p className="text-xs font-semibold theme-muted">
+            Focus timer, shared Study Drive notes &amp; exam syllabus calendar
           </p>
         </div>
 
-        <div className="px-3 py-1.5 rounded-2xl bg-[#D8FF3E] border-2 border-[#121318] shadow-[0_3px_0_#121318] flex items-center gap-1.5 shrink-0">
+        <div className="px-3 py-1.5 rounded-2xl bg-[var(--accent-lime)] text-[#181920] border border-[var(--border-strong)] shadow-xs flex items-center gap-1.5 shrink-0">
           <Flame className="w-4 h-4 text-[#FF5C00] fill-[#FF5C00]" />
           <span className="text-xs font-black">{streakDays}d Streak</span>
         </div>
       </div>
 
+      {/* Sub-navigation Switcher: Focus Desk / Study Drive / Calendar & Exams */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("desk")}
+          className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold border border-[var(--border-strong)] flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+            activeSubTab === "desk"
+              ? "bg-[var(--surface-dark)] text-[var(--accent-lime)]"
+              : "theme-surface hover:bg-[var(--tint-lime)] hover:text-[#181920]"
+          }`}
+        >
+          <Timer className="w-4 h-4" />
+          Focus &amp; Desk
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("drive")}
+          className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold border border-[var(--border-strong)] flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+            activeSubTab === "drive"
+              ? "bg-[var(--surface-dark)] text-[var(--accent-lime)]"
+              : "theme-surface hover:bg-[var(--tint-cyan)] hover:text-[#181920]"
+          }`}
+        >
+          <FolderOpen className="w-4 h-4" />
+          Study Drive
+          {driveFiles.length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-cyan)] text-[#181920] text-[10px] font-black">
+              {driveFiles.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("calendar")}
+          className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold border border-[var(--border-strong)] flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+            activeSubTab === "calendar"
+              ? "bg-[var(--surface-dark)] text-[var(--accent-lime)]"
+              : "theme-surface hover:bg-[var(--tint-purple)] hover:text-[#181920]"
+          }`}
+        >
+          <CalendarDays className="w-4 h-4" />
+          Calendar &amp; Exams
+          {urgentDatesCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-[#FF6B8B] text-white text-[10px] font-black">
+              {urgentDatesCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeSubTab === "drive" ? (
+        <StudyDrive />
+      ) : activeSubTab === "calendar" ? (
+        <StudyCalendarAndExams />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* LEFT: Synced Pomodoro + Co-Presence */}
         <div className="lg:col-span-7 space-y-5">
@@ -438,6 +549,7 @@ export function TogetherStudio() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

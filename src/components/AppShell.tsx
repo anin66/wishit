@@ -20,6 +20,7 @@ import {
 import { MascotAvatar } from "./CartoonArt";
 import { HomeDashboard, type AppTab } from "./HomeDashboard";
 import { IntroSplash } from "./IntroSplash";
+import type { TogetherSubTab } from "./TogetherStudio";
 import { WishItLogo } from "./WishItLogo";
 import { soundEngine } from "@/lib/sound";
 import { useTimerTick, useWishIt } from "@/lib/store";
@@ -123,6 +124,7 @@ export function AppShell() {
 
   const [showIntro, setShowIntro] = useState(true);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
+  const [togetherSubTab, setTogetherSubTab] = useState<TogetherSubTab>("desk");
   const [addWishOpen, setAddWishOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -401,6 +403,10 @@ export function AppShell() {
                     {activeTab === "home" && (
                       <HomeDashboard
                         onNavigate={setActiveTab}
+                        onNavigateTogether={(sub) => {
+                          setTogetherSubTab(sub);
+                          setActiveTab("together");
+                        }}
                         onOpenAddWish={() => setAddWishOpen(true)}
                       />
                     )}
@@ -410,7 +416,12 @@ export function AppShell() {
                         onSharedToChat={() => setActiveTab("connect")}
                       />
                     )}
-                    {activeTab === "together" && <TogetherStudio />}
+                    {activeTab === "together" && (
+                      <TogetherStudio
+                        subTab={togetherSubTab}
+                        onSubTabChange={setTogetherSubTab}
+                      />
+                    )}
                     {activeTab === "connect" && (
                       <ConnectLounge onBack={() => setActiveTab("home")} />
                     )}
