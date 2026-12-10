@@ -5,6 +5,43 @@ import { ClipboardPaste, FileUp, Loader2, Sparkles, X } from "lucide-react";
 import { parseSyllabusText } from "@/lib/syllabusParser";
 import type { ExamModule } from "@/types/wishit";
 
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+async function extractTextLocally(file: File): Promise<string> {
+  const name = file.name.toLowerCase();
+  const mime = (file.type || "").toLowerCase();
+
+  if (name.endsWith(".pdf") || mime.includes("pdf")) {
+    const { extractText } = await import("unpdf");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const result = await extractText(bytes, { mergePages: true });
+    return typeof result.text === "string" ? result.text : "";
+  }
+
+  if (name.endsWith(".docx") || mime.includes("wordprocessingml")) {
+    const JSZip = (await import("jszip")).default;
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const docFile = zip.file("word/document.xml");
+    if (!docFile) return "";
+    const xml = await docFile.async("string");
+    const withBreaks = xml
+      .replace(/<w:br[^>]*\/>/gi, "\n")
+      .replace(/<\/w:p>/gi, "\n")
+      .replace(/<\/w:tr>/gi, "\n")
+      .replace(/<w:tab[^>]*\/>/gi, " ");
+    return decodeXmlEntities(withBreaks.replace(/<[^>]+>/g, ""));
+  }
+
+  return file.text();
+}
+
 export function SyllabusUploadControl({
   subjectName,
   onParsed,
@@ -28,31 +65,80 @@ export function SyllabusUploadControl({
     setError(null);
     setLoading(true);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("subjectName", subjectName);
-      const res = await fetch("/api/parse-syllabus", {
-        method: "POST",
-        body: form,
-      });
-      const data = (await res.json()) as {
-        modules?: ExamModule[];
-        warning?: string;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || "Could not parse syllabus file.");
-      }
-      if (!data.modules || data.modules.length === 0) {
-        setError(
-          data.warning ||
-            "No topics detected automatically. Try pasting the syllabus text!"
+      const name = file.name.toLowerCase();
+      const mime = (file.type || "").toLowerCase();
+      const isSupported =
+        name.endsWith(".pdf") ||
+        name.endsWith(".docx") ||
+        name.endsWith(".txt") ||
+        name.endsWith(".md") ||
+        name.endsWith(".csv") ||
+        mime.includes("pdf") ||
+        mime.includes("wordprocessingml") ||
+        mime.startsWith("text/");
+
+      if (!isSupported) {
+        throw new Error(
+          "Unsupported file type. Upload a PDF, DOCX, TXT, or MD syllabus — or paste the syllabus text directly."
         );
+      }
+
+      let modules: ExamModule[] = [];
+      let rawText = "";
+
+      // Extract directly in the browser first (bypasses Vercel 4.5MB upload limits & works offline)
+      try {
+        rawText = await extractTextLocally(file);
+        modules = parseSyllabusText(rawText, subjectName);
+      } catch {
+        // Fallback to server parser only for <= 4 MB files if browser extraction fails
+        if (file.size <= 4 * 1024 * 1024) {
+          const form = new FormData();
+          form.append("file", file);
+          form.append("subjectName", subjectName);
+          const res = await fetch("/api/parse-syllabus", {
+            method: "POST",
+            body: form,
+          });
+          const bodyText = await res.text();
+          let data: {
+            modules?: ExamModule[];
+            warning?: string;
+            error?: string;
+          } = {};
+          try {
+            data = JSON.parse(bodyText) as typeof data;
+          } catch {
+            throw new Error(
+              res.ok
+                ? "Could not read syllabus parser response."
+                : `Server returned error (${res.status}). Try pasting the syllabus text directly.`
+            );
+          }
+          if (!res.ok) {
+            throw new Error(data.error || "Could not parse syllabus file.");
+          }
+          modules = data.modules || [];
+        } else {
+          throw new Error(
+            "Could not extract text from this large PDF. Try copying and pasting the syllabus text!"
+          );
+        }
+      }
+
+      if (modules.length === 0) {
+        setError(
+          rawText.trim().length > 0
+            ? "Could not detect Module/Unit structure automatically. Edit or paste the syllabus text below!"
+            : "No selectable text was found in this PDF (it may be a scanned image). Paste the syllabus text below!"
+        );
+        if (rawText.trim()) setPastedText(rawText.slice(0, 8000));
         setPasteOpen(true);
         return;
       }
+
       onParsed({
-        modules: data.modules,
+        modules,
         syllabusFileName: file.name,
       });
     } catch (err) {
